@@ -1,0 +1,37 @@
+:host {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+.tick {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--tick);
+  margin-left: calc(var(--tick) / -2);
+  border-radius: 2px;
+  transform-origin: calc(var(--tick) / 2) calc(var(--size) / 2);
+  transition: background 0.25s;
+}
+.chase {
+  animation: ring-chase 3s linear infinite;
+}
+@keyframes ring-chase {
+  0% {
+    background: var(--accent);
+  }
+  15%,
+  100% {
+    background: var(--line);
+  }
+}
+.center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}

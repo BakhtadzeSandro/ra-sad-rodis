@@ -1,0 +1,82 @@
+<div class="wrap">
+  <app-minute-ring
+    class="deco"
+    mode="deco"
+    [size]="340"
+    [tickWidth]="3"
+    [tickHeight]="14"
+    [tickLong]="24"
+    [rotate]="-120"
+  />
+
+  <div class="col">
+    <div class="top"><app-lang-switch /></div>
+
+    <div class="hero">
+      <h1 lang="ka">
+        <span>რა<b>?</b></span>
+        <span>სად<b>?</b></span>
+        <span>როდის<b>?</b></span>
+      </h1>
+      <p>{{ t('join.tagline') }}</p>
+    </div>
+
+    <form novalidate (submit)="submit($event)">
+      <div class="field">
+        <span class="label" id="code-label">{{ t('join.code') }}</span>
+        <app-code-input
+          [label]="t('join.code')"
+          [value]="shownCode()"
+          [locked]="!!code() || busy()"
+          [invalid]="codeError()"
+          (valueChange)="onCode($event)"
+          (rejected)="rejected.set($event)"
+        />
+        @if (rejected(); as why) {
+          <p class="hint" role="status">
+            {{ t(why === 'lookalike' ? 'join.lookalikeHint' : 'join.latinHint') }}
+          </p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="label" for="nm">{{ t('join.name') }}</label>
+        <input
+          id="nm"
+          class="input name"
+          type="text"
+          autocomplete="nickname"
+          enterkeyhint="go"
+          [attr.maxlength]="nameMax"
+          [attr.aria-invalid]="error() === 'name'"
+          [class.invalid]="error() === 'name'"
+          [disabled]="busy()"
+          [value]="name()"
+          (input)="onName($any($event.target).value)"
+        />
+      </div>
+
+      @if (errorKey(); as key) {
+        <p class="error" role="alert"><app-icon name="warn" [stroke]="2" />{{ t(key) }}</p>
+      }
+
+      <button type="submit" class="btn btn-primary submit" [disabled]="busy()">
+        @if (busy()) {
+          <span class="spinner" aria-hidden="true"></span>
+        }
+        {{ t('join.submit') }}
+        @if (!busy()) {
+          <app-icon name="right" [size]="20" [stroke]="2" />
+        }
+      </button>
+
+      @if (!code()) {
+        <p class="hint center">{{ t('join.linkHint') }}</p>
+      }
+    </form>
+
+    <p class="host">
+      {{ t('join.host') }} <a routerLink="/host">{{ t('join.hostLink') }}</a>
+    </p>
+  </div>
+</div>

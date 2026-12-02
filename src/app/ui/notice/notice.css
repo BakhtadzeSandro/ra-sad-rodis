@@ -1,0 +1,38 @@
+:host {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  padding: 10px var(--pad);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 22px;
+}
+main {
+  flex: 1;
+  padding: 24px var(--pad) 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  text-align: center;
+}
+h1 {
+  max-width: 18em;
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1.1;
+  font-weight: 800;
+  font-stretch: 70%;
+  text-wrap: balance;
+}

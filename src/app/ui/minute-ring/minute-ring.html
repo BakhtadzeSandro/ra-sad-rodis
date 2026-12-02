@@ -1,0 +1,12 @@
+@for (k of ticks(); track $index) {
+  <span
+    class="tick"
+    aria-hidden="true"
+    [class.chase]="k.delay"
+    [style.height.px]="k.height"
+    [style.transform]="k.transform"
+    [style.background]="k.color"
+    [style.animation-delay]="k.delay"
+  ></span>
+}
+<div class="center"><ng-content /></div>

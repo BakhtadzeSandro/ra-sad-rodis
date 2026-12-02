@@ -374,14 +374,29 @@
               maxlength="80"
               autocomplete="off"
               [value]="name()"
+              [disabled]="creating()"
               (input)="name.set($any($event.target).value)"
             />
           </div>
-          <!-- wired up in the lobby step -->
-          <button type="button" class="btn btn-primary btn-lg" disabled>
-            {{ t('pack.create') }}<app-icon name="right" [stroke]="2" />
+          <button
+            type="button"
+            class="btn btn-primary btn-lg"
+            [disabled]="creating()"
+            (click)="createSession()"
+          >
+            {{ t('pack.create') }}
+            @if (creating()) {
+              <span class="spinner" aria-hidden="true"></span>
+            } @else {
+              <app-icon name="right" [stroke]="2" />
+            }
           </button>
         </div>
+        @if (createFailed()) {
+          <p class="create-error" role="alert">
+            <app-icon name="warn" [stroke]="2" />{{ t('pack.createErr') }}
+          </p>
+        }
         @if (counts().warn; as w) {
           <p class="small muted">{{ t('pack.warnLeft', { n: w }) }}</p>
         }

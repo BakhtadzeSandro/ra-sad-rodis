@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  gap: 2px;
+}
+button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+button:hover {
+  color: var(--text);
+}
+button[aria-pressed='true'] {
+  background: var(--panel-2);
+  color: var(--text);
+}

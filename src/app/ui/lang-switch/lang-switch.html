@@ -1,0 +1,5 @@
+@for (l of i18n.langs; track l) {
+  <button type="button" [attr.aria-pressed]="i18n.lang() === l" (click)="i18n.lang.set(l)">
+    {{ l }}
+  </button>
+}

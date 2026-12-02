@@ -1,0 +1,149 @@
+@let s = session();
+@let count = store.players().length;
+
+<app-site-header />
+
+<main class="page">
+  <div class="head">
+    <div class="titles">
+      <p class="label">{{ t('lobby.eyebrow') }}</p>
+      <h1 class="h1">{{ s.title }}</h1>
+      <p class="sub">
+        {{ t('count.questions', { n: s.total }) }}
+        @if (s.handoutCount) {
+          · {{ t('lobby.handouts', { n: s.handoutCount }) }}
+        }
+      </p>
+    </div>
+    <span class="status"><span class="dot" aria-hidden="true"></span>{{ t('lobby.status') }}</span>
+  </div>
+
+  <div class="cols">
+    <!-- ── Invite ───────────────────────────────────────── -->
+    <section class="card panel" aria-labelledby="inv">
+      <h2 id="inv">{{ t('lobby.invite') }}</h2>
+
+      <div class="block">
+        <p class="label">{{ t('join.code') }}</p>
+        <p class="code mono" [attr.aria-label]="s.code">
+          <span aria-hidden="true">{{ codeParts()[0] }}<i>·</i>{{ codeParts()[1] }}</span>
+        </p>
+      </div>
+
+      <div class="block tight">
+        <label for="invlink" class="small muted">{{ t('lobby.link') }}</label>
+        <div class="link-row">
+          <input
+            id="invlink"
+            class="input"
+            type="text"
+            readonly
+            [value]="linkShown()"
+            (focus)="$any($event.target).select()"
+          />
+          <button type="button" class="btn copy" (click)="copy()">
+            <app-icon [name]="copied() ? 'check' : 'copy'" [stroke]="copied() ? 2 : 1.75" />
+            <span aria-live="polite">{{ copied() ? t('lobby.copied') : t('lobby.copy') }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="qr-row divided">
+        @if (qr(); as src) {
+          <img class="qr" [src]="src" [alt]="t('lobby.qrAlt')" width="112" height="112" />
+        } @else {
+          <span class="qr skeleton" aria-hidden="true"></span>
+        }
+        <p class="muted">{{ t('lobby.qrNote') }}</p>
+      </div>
+
+      <div class="timer divided">
+        <div class="timer-row">
+          <div class="timer-text">
+            <p id="tm" class="label">{{ t('lobby.timer') }}</p>
+            <p class="timer-note">
+              {{ s.timer.enabled ? t('lobby.timerOn') : t('lobby.timerOff') }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="switch-btn"
+            role="switch"
+            aria-labelledby="tm"
+            [attr.aria-checked]="s.timer.enabled"
+            (click)="toggleTimer()"
+          >
+            <span class="switch-track big" aria-hidden="true"></span>
+          </button>
+        </div>
+        @if (s.timer.enabled) {
+          <div
+            class="segmented durations"
+            role="radiogroup"
+            [attr.aria-label]="t('lobby.duration')"
+          >
+            @for (d of durations; track d) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="s.timer.seconds === d"
+                (click)="setSeconds(d)"
+              >
+                {{ t('lobby.sec', { n: d }) }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- ── Players ──────────────────────────────────────── -->
+    <section class="card panel" aria-labelledby="ppl">
+      <div class="players-head">
+        <h2 id="ppl">{{ t('lobby.players') }}</h2>
+        <p class="big-count">
+          <span class="display">{{ count }}</span><span class="small muted">{{
+            t('lobby.joined')
+          }}</span>
+        </p>
+      </div>
+
+      <ul class="players">
+        @for (p of store.players(); track p.uid) {
+          @let mine = p.uid === store.uid();
+          <li [class.fresh]="p.uid === fresh()">
+            <span class="avatar" aria-hidden="true">{{ initial(p.name) }}</span>
+            <span class="pname">{{ p.name }}</span>
+            @if (mine) {
+              <span class="tag">{{ t('lobby.you') }}</span>
+            } @else if (p.uid === fresh()) {
+              <span class="tag accent">{{ t('lobby.justNow') }}</span>
+            }
+          </li>
+        }
+      </ul>
+
+      <p class="auto small muted">
+        <span class="pulse" aria-hidden="true"></span>{{ t('lobby.auto') }}
+      </p>
+    </section>
+  </div>
+
+  <div class="cta">
+    <div class="cta-text">
+      <p class="cta-title">{{ t('lobby.ready') }}</p>
+      <p>{{ t('lobby.readyNote', { n: count }) }}</p>
+      @if (startFailed()) {
+        <p class="cta-error" role="alert">{{ t('lobby.startErr') }}</p>
+      }
+    </div>
+    <button type="button" class="start" [disabled]="starting()" (click)="start()">
+      {{ t('lobby.start') }}
+      @if (starting()) {
+        <span class="spinner" aria-hidden="true"></span>
+      } @else {
+        <app-icon name="right" [size]="20" [stroke]="2" />
+      }
+    </button>
+  </div>
+</main>

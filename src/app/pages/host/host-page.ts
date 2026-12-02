@@ -9,6 +9,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
+import { Backend } from '../../core/backend';
+import { NAME_MAX } from '../../core/models';
 import type { ParsedItem, ParsedPack, Warning } from '../../core/parse-pack';
 import { I18n, Key } from '../../i18n/i18n';
 import { Icon } from '../../ui/icon/icon';
@@ -36,6 +39,8 @@ const URL_RE = /^https?:\/\/\S+$/;
   },
 })
 export class HostPage {
+  private readonly backend = inject(Backend);
+  private readonly router = inject(Router);
   protected readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
@@ -53,6 +58,8 @@ export class HostPage {
   protected readonly showRest = signal(false);
   protected readonly expanded = signal<ReadonlySet<number>>(new Set());
   protected readonly name = signal('');
+  protected readonly creating = signal(false);
+  protected readonly createFailed = signal(false);
 
   protected readonly skeletonRows = [0, 1, 2, 3, 4];
   protected readonly filters: { id: Filter; key: Key }[] = [
@@ -181,6 +188,34 @@ export class HostPage {
       if (el.getBoundingClientRect().top > innerHeight * 0.6)
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+  }
+
+  // ── Session ──────────────────────────────────────────────
+  protected async createSession() {
+    const pack = this.pack();
+    if (!pack || this.creating()) return;
+    this.creating.set(true);
+    this.createFailed.set(false);
+    try {
+      if (!this.backend.user()) await this.backend.signInHost();
+      const title = this.name().trim() || pack.title || this.file()?.name || '';
+      const packId = await this.backend.savePack(pack, title);
+      const session = await this.backend.createSession({
+        packId,
+        title,
+        ...(pack.authors ? { authors: pack.authors } : {}),
+        total: pack.items.length,
+        handoutCount: this.counts().handout,
+      });
+      // the host plays too, so they are in the player list from the start
+      const hostName = (this.backend.user()?.name ?? this.t('host.name')).slice(0, NAME_MAX);
+      await this.backend.join(session.id, hostName);
+      await this.router.navigate(['/s', session.code]);
+    } catch (err) {
+      console.error(err);
+      this.createFailed.set(true);
+      this.creating.set(false);
+    }
   }
 
   // ── Review ───────────────────────────────────────────────

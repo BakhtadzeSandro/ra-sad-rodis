@@ -1,7 +1,18 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type IconName =
-  'check' | 'upload' | 'lock' | 'warn' | 'image' | 'doc' | 'down' | 'up' | 'hidden' | 'right';
+  | 'check'
+  | 'upload'
+  | 'lock'
+  | 'warn'
+  | 'image'
+  | 'doc'
+  | 'down'
+  | 'up'
+  | 'hidden'
+  | 'right'
+  | 'copy'
+  | 'timer';
 
 @Component({
   selector: 'app-icon',

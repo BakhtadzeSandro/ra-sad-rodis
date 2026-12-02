@@ -10,9 +10,9 @@ Design and data model: `docs/handoff/HANDOFF.md`. Where this plan differs from t
 |---|---|---|
 | 1 | Project scaffold + pack parser + tests | done |
 | 2 | Design tokens + upload and review screen + KA/EN texts | done |
-| 3 | Backend layer + local demo mode | next |
-| 4 | Join, lobby, waiting room | |
-| 5 | Game screen + host bar + timer | |
+| 3 | Backend layer + local demo mode | done |
+| 4 | Join, lobby, waiting room | done |
+| 5 | Game screen + host bar + timer | next |
 | 6 | End screen | |
 | 7 | Firebase: real backend, rules, sign-in | needs you |
 | 8 | Presence, error states, QR, polish | |
@@ -39,12 +39,14 @@ Each step ends with something you can open and try.
 - States: empty dropzone, `.doc` uploaded, no questions found.
 - **Try it:** drop the sample pack and see 48 rows with no warnings.
 
-### 3 · Backend layer + local demo mode
+### 3 · Backend layer + local demo mode (done)
+- `src/app/core/backend.ts` is the interface; `local-backend.ts` is demo mode. Each browser tab is a separate person.
 - One small interface for everything the app stores: packs, sessions, codes, players, images.
 - A local implementation (browser storage, synced across tabs) so the whole game runs without Firebase.
 - **Try it:** nothing visible yet; it is what steps 4–6 run on.
 
-### 4 · Join, lobby, waiting room
+### 4 · Join, lobby, waiting room (done)
+- The QR code is already in the lobby. "თამაშის დაწყება" works and publishes question 1; until step 5 everyone just sees "თამაში დაიწყო."
 - `/` — enter code and name. A small "host a game" link goes to `/host`.
 - `/s/CODE` — one route for everything after joining.
 - Host lobby: code, invite link, copy button, timer switch (45 / 60 / 90 s), live player list, "თამაშის დაწყება".

@@ -1,0 +1,21 @@
+<input
+  #el
+  type="text"
+  inputmode="text"
+  autocapitalize="characters"
+  autocomplete="off"
+  autocorrect="off"
+  spellcheck="false"
+  [attr.aria-label]="label()"
+  [attr.aria-invalid]="invalid()"
+  [readOnly]="locked()"
+  [value]="value()"
+  (input)="onInput(el)"
+  (focus)="focused.set(true)"
+  (blur)="focused.set(false)"
+/>
+@for (b of boxes(); track $index) {
+  <span class="box mono" aria-hidden="true" [class.active]="b.active" [class.invalid]="invalid()">{{
+    b.ch
+  }}</span>
+}

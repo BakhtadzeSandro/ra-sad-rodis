@@ -28,7 +28,9 @@
               "src/styles.css"
             ],
             "allowedCommonJsDependencies": [
-              "mammoth"
+              "mammoth",
+              "qrcode",
+              "dijkstrajs"
             ]
           },
           "configurations": {

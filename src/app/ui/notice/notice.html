@@ -1,0 +1,10 @@
+<header>
+  <a routerLink="/"><app-wordmark /></a>
+  <app-lang-switch />
+</header>
+<main>
+  <h1>{{ text() }}</h1>
+  @if (action()) {
+    <a class="btn btn-primary btn-lg" [routerLink]="link()">{{ action() }}</a>
+  }
+</main>

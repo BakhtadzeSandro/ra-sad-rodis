@@ -1,0 +1,75 @@
+@let s = session();
+@let me = store.me();
+
+<header>
+  <app-wordmark class="mark" />
+  <div class="right">
+    <app-lang-switch />
+    <button type="button" class="leave" [disabled]="leaving()" (click)="leave()">
+      {{ t('waiting.leave') }}
+    </button>
+  </div>
+</header>
+
+<main>
+  <p class="label title">{{ s.title }}</p>
+
+  <app-minute-ring
+    mode="chase"
+    [size]="232"
+    [tickWidth]="3"
+    [tickHeight]="12"
+    [tickLong]="20"
+    [seconds]="s.timer.seconds"
+  >
+    <span class="display total">{{ s.total }}</span>
+    <span class="unit">{{ t('waiting.questions') }}</span>
+  </app-minute-ring>
+
+  <div class="text">
+    <h1>{{ t('waiting.title') }}</h1>
+    <p role="status">{{ t('waiting.note') }}</p>
+  </div>
+
+  <ul class="rules" [attr.aria-label]="t('waiting.rules')">
+    @if (s.timer.enabled) {
+      <li>
+        <app-icon name="timer" [size]="15" [stroke]="2" />{{
+          t('waiting.seconds', { n: s.timer.seconds })
+        }}
+      </li>
+      <li>{{ t('waiting.auto') }}</li>
+    } @else {
+      <li>{{ t('waiting.noTimer') }}</li>
+    }
+  </ul>
+</main>
+
+<section class="people" aria-labelledby="wp">
+  <div class="people-in">
+    <div class="people-head">
+      <h2 id="wp" class="label">{{ t('waiting.players') }}</h2>
+      <p class="count">
+        <span class="display">{{ store.players().length }}</span><span class="muted">{{
+          t('lobby.joined')
+        }}</span>
+      </p>
+    </div>
+    <div class="stack" aria-hidden="true">
+      @if (me) {
+        <span class="avatar mine">{{ initial(me.name) }}</span>
+      }
+      @for (p of stack(); track p.uid) {
+        <span class="avatar">{{ initial(p.name) }}</span>
+      }
+      @if (extra()) {
+        <span class="more mono">+{{ extra() }}</span>
+      }
+    </div>
+    @if (me) {
+      <p class="as">
+        {{ t('waiting.as') }} <strong>{{ me.name }}</strong>
+      </p>
+    }
+  </div>
+</section>

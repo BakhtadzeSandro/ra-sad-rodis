@@ -1,0 +1,117 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { TimerSeconds } from '../../../core/models';
+import { initial } from '../../../core/names';
+import { SessionStore } from '../../../core/session-store';
+import { I18n } from '../../../i18n/i18n';
+import { Icon } from '../../../ui/icon/icon';
+import { SiteHeader } from '../../../ui/site-header/site-header';
+
+const FRESH_MS = 8000;
+
+/** Host's view before the game: invite, timer settings, who has joined. */
+@Component({
+  selector: 'app-lobby',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon, SiteHeader],
+  styleUrl: './lobby.css',
+  templateUrl: './lobby.html',
+})
+export class Lobby {
+  protected readonly store = inject(SessionStore);
+  protected readonly t = inject(I18n).t;
+
+  protected readonly session = computed(() => this.store.session()!);
+  protected readonly durations: TimerSeconds[] = [45, 60, 90];
+  protected readonly link = computed(() => `${location.origin}/s/${this.session().code}`);
+  protected readonly linkShown = computed(() => this.link().replace(/^https?:\/\//, ''));
+  protected readonly codeParts = computed(() => {
+    const code = this.session().code;
+    return [code.slice(0, 3), code.slice(3)];
+  });
+
+  protected readonly qr = signal<string | null>(null);
+  protected readonly copied = signal(false);
+  protected readonly starting = signal(false);
+  protected readonly startFailed = signal(false);
+  /** uid of the player who just arrived, highlighted for a few seconds. */
+  protected readonly fresh = signal<string | null>(null);
+
+  private known: Set<string> | null = null;
+  private freshTimer?: ReturnType<typeof setTimeout>;
+  private copiedTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    const title = inject(Title);
+    effect(() => title.setTitle(`${this.session().title} — ${this.t('app.title')}`));
+
+    effect(() => {
+      const link = this.link();
+      void import('qrcode')
+        .then((m) =>
+          (m.toDataURL ?? m.default.toDataURL)(link, {
+            margin: 1,
+            width: 224,
+            color: { dark: '#191816', light: '#f4f1ea' },
+          }),
+        )
+        .then((url) => this.qr.set(url))
+        .catch((err) => console.error(err));
+    });
+
+    effect(() => {
+      const uids = this.store.players().map((p) => p.uid);
+      if (this.known) {
+        const arrived = uids.filter((u) => !this.known!.has(u) && u !== this.store.uid());
+        if (arrived.length) {
+          this.fresh.set(arrived[arrived.length - 1]);
+          clearTimeout(this.freshTimer);
+          this.freshTimer = setTimeout(() => this.fresh.set(null), FRESH_MS);
+        }
+      }
+      this.known = new Set(uids);
+    });
+  }
+
+  protected readonly initial = initial;
+
+  protected async copy() {
+    try {
+      await navigator.clipboard.writeText(this.link());
+      this.copied.set(true);
+      clearTimeout(this.copiedTimer);
+      this.copiedTimer = setTimeout(() => this.copied.set(false), 2000);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  protected toggleTimer() {
+    const timer = this.session().timer;
+    void this.store.setTimer({ ...timer, enabled: !timer.enabled });
+  }
+
+  protected setSeconds(seconds: TimerSeconds) {
+    void this.store.setTimer({ ...this.session().timer, seconds });
+  }
+
+  protected async start() {
+    if (this.starting()) return;
+    this.starting.set(true);
+    this.startFailed.set(false);
+    try {
+      await this.store.start();
+    } catch (err) {
+      console.error(err);
+      this.startFailed.set(true);
+      this.starting.set(false);
+    }
+  }
+}

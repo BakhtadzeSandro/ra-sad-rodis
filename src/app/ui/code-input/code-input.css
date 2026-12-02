@@ -1,0 +1,48 @@
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+/* the real field sits invisibly on top, so a tap anywhere focuses it */
+input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px; /* below 16px iOS zooms the page on focus */
+  outline: none;
+  cursor: text;
+}
+input[readonly] {
+  cursor: default;
+}
+.box {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--line-input);
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 26px;
+  font-weight: 700;
+  transition: border-color 0.15s;
+}
+.box.invalid {
+  border-color: var(--hot-text);
+}
+.box.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+input:focus-visible ~ .box.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

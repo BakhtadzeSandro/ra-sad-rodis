@@ -1,0 +1,24 @@
+@switch (view()) {
+  @case ('loading') {
+    <app-splash [text]="t('session.loading')" />
+  }
+  @case ('notFound') {
+    <app-notice [text]="t('join.err.code')" [action]="t('session.home')" />
+  }
+  @case ('ended') {
+    <app-notice [text]="t('join.err.ended')" [action]="t('session.home')" />
+  }
+  @case ('join') {
+    <app-join-page [code]="cleanCode()" />
+  }
+  @case ('lobby') {
+    <app-lobby />
+  }
+  @case ('waiting') {
+    <app-waiting />
+  }
+  @case ('live') {
+    <!-- the game screen arrives in the next step -->
+    <app-notice [text]="t('game.started')" />
+  }
+}
