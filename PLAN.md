@@ -9,8 +9,8 @@ Design and data model: `docs/handoff/HANDOFF.md`. Where this plan differs from t
 | # | Step | Status |
 |---|---|---|
 | 1 | Project scaffold + pack parser + tests | done |
-| 2 | Design tokens + upload and review screen | next |
-| 3 | Backend layer + local demo mode | |
+| 2 | Design tokens + upload and review screen + KA/EN texts | done |
+| 3 | Backend layer + local demo mode | next |
 | 4 | Join, lobby, waiting room | |
 | 5 | Game screen + host bar + timer | |
 | 6 | End screen | |
@@ -28,7 +28,10 @@ Each step ends with something you can open and try.
 - `src/app/core/docx.ts` — reads the .docx, compresses images to WebP (browser only, untested so far).
 - 14 tests pass against `fixtures/sample-pack.docx` (`npm test`). They check structure only and never print question or answer text.
 
-### 2 · Tokens + upload and review
+### 2 · Tokens + upload and review (done)
+- All texts live in `src/app/i18n/ka.json` and `en.json`; KA / EN switch in the header.
+- `fixtures/demo-pack.docx` — a made-up 12-question pack for trying the app (`node scripts/make-demo-pack.cjs` rebuilds it).
+- "სესიის შექმნა" is visible but disabled until step 4.
 - Global CSS with the handoff's colours, fonts and shapes.
 - `/host`: dropzone, format guide, parsed question list.
 - Everything hidden by default (grey bars); one switch "ყველაფრის ჩვენება" reveals it.

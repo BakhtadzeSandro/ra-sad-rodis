@@ -1,0 +1,4 @@
+@for (w of widths(); track $index) {
+  <span aria-hidden="true" [style.width.%]="w"></span>
+}
+<span class="sr-only">{{ label() }}</span>

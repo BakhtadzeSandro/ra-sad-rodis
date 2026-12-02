@@ -1,0 +1,10 @@
+<div class="in">
+  <a routerLink="/"><app-wordmark /></a>
+  <div class="langs" role="group" [attr.aria-label]="i18n.t('lang.label')">
+    @for (l of i18n.langs; track l) {
+      <button type="button" [attr.aria-pressed]="i18n.lang() === l" (click)="i18n.lang.set(l)">
+        {{ l }}
+      </button>
+    }
+  </div>
+</div>

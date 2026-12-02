@@ -12,7 +12,10 @@ export function htmlToParas(html: string): Para[] {
   const out: Para[] = [];
   doc.body.querySelectorAll(BLOCKS).forEach((el) => {
     if (el.querySelector(BLOCKS)) return; // only leaf blocks
-    const images = Array.from(el.querySelectorAll('img'), (i) => i.getAttribute('src') ?? '').filter(Boolean);
+    const images = Array.from(
+      el.querySelectorAll('img'),
+      (i) => i.getAttribute('src') ?? '',
+    ).filter(Boolean);
     el.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
     out.push({ text: el.textContent ?? '', images });
   });
@@ -43,7 +46,10 @@ export async function readDocx(file: File): Promise<ParsedPack> {
   for (const it of pack.items) {
     if (it.q.handoutImage) it.q.handoutImage = await compress(it.q.handoutImage);
     if (it.a.answerImage) it.a.answerImage = await compress(it.a.answerImage);
-    if ((it.q.handoutImage?.length ?? 0) > BIG_IMAGE || (it.a.answerImage?.length ?? 0) > BIG_IMAGE) {
+    if (
+      (it.q.handoutImage?.length ?? 0) > BIG_IMAGE ||
+      (it.a.answerImage?.length ?? 0) > BIG_IMAGE
+    ) {
       it.warnings.push('bigImage');
     }
   }

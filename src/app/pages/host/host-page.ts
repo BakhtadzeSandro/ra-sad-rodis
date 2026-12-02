@@ -1,0 +1,223 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import type { ParsedItem, ParsedPack, Warning } from '../../core/parse-pack';
+import { I18n, Key } from '../../i18n/i18n';
+import { Icon } from '../../ui/icon/icon';
+import { SiteHeader } from '../../ui/site-header/site-header';
+import { Spoiler } from '../../ui/spoiler/spoiler';
+
+type Filter = 'all' | 'handout' | 'warn';
+type UploadError = 'doc' | 'type' | 'tooBig' | 'noQuestions' | 'failed';
+
+const MAX_FILE = 20 * 1024 * 1024;
+const MIN_READING_MS = 450; // long enough that the loader never just flashes
+const PREVIEW_ROWS = 8;
+const URL_RE = /^https?:\/\/\S+$/;
+
+@Component({
+  selector: 'app-host-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon, SiteHeader, Spoiler],
+  templateUrl: './host-page.html',
+  styleUrl: './host-page.css',
+  host: {
+    // a file dropped outside the dropzone must not navigate the tab away
+    '(window:dragover)': '$event.preventDefault()',
+    '(window:drop)': '$event.preventDefault()',
+  },
+})
+export class HostPage {
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly review = viewChild.required<ElementRef<HTMLElement>>('review');
+
+  protected readonly pack = signal<ParsedPack | null>(null);
+  protected readonly file = signal<{ name: string; size: string; at: Date } | null>(null);
+  /** File name while a file is being read. */
+  protected readonly reading = signal<string | null>(null);
+  protected readonly error = signal<UploadError | null>(null);
+  protected readonly dragging = signal(false);
+
+  protected readonly showAll = signal(false);
+  protected readonly filter = signal<Filter>('all');
+  protected readonly showRest = signal(false);
+  protected readonly expanded = signal<ReadonlySet<number>>(new Set());
+  protected readonly name = signal('');
+
+  protected readonly skeletonRows = [0, 1, 2, 3, 4];
+  protected readonly filters: { id: Filter; key: Key }[] = [
+    { id: 'all', key: 'filter.all' },
+    { id: 'handout', key: 'filter.handout' },
+    { id: 'warn', key: 'filter.warn' },
+  ];
+
+  protected readonly items = computed(() => this.pack()?.items ?? []);
+  protected readonly counts = computed(() => {
+    const items = this.items();
+    return {
+      all: items.length,
+      handout: items.filter(hasHandout).length,
+      warn: items.filter((it) => it.warnings.length).length,
+    };
+  });
+  private readonly filtered = computed(() => {
+    const f = this.filter();
+    const items = this.items();
+    if (f === 'handout') return items.filter(hasHandout);
+    if (f === 'warn') return items.filter((it) => it.warnings.length);
+    return items;
+  });
+  private readonly collapsed = computed(
+    () => this.filter() === 'all' && !this.showRest() && this.filtered().length > PREVIEW_ROWS + 2,
+  );
+  protected readonly rows = computed(() =>
+    this.collapsed() ? this.filtered().slice(0, PREVIEW_ROWS) : this.filtered(),
+  );
+  protected readonly rest = computed(() => {
+    if (!this.collapsed()) return null;
+    const rest = this.filtered().slice(PREVIEW_ROWS);
+    return {
+      range: `${pad(rest[0].q.n)}–${pad(rest[rest.length - 1].q.n)}`,
+      count: rest.length,
+      clean: rest.every((it) => !it.warnings.length),
+    };
+  });
+  protected readonly uploadedAt = computed(() => {
+    const locale = this.i18n.lang() === 'ka' ? 'ka-GE' : 'en-GB';
+    return (
+      this.file()?.at.toLocaleTimeString(locale, {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }) ?? ''
+    );
+  });
+
+  private dragDepth = 0;
+  private readToken = 0;
+
+  constructor() {
+    const title = inject(Title);
+    effect(() => title.setTitle(`${this.t('host.pageTitle')} — ${this.t('app.title')}`));
+  }
+
+  // ── File handling ────────────────────────────────────────
+  protected browse() {
+    this.fileInput().nativeElement.click();
+  }
+
+  protected onPicked(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = ''; // so picking the same file again still fires `change`
+    if (file) void this.load(file);
+  }
+
+  protected onDragEnter(e: DragEvent) {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    this.dragDepth++;
+    this.dragging.set(true);
+  }
+
+  protected onDragLeave() {
+    this.dragDepth = Math.max(0, this.dragDepth - 1);
+    if (!this.dragDepth) this.dragging.set(false);
+  }
+
+  protected onDrop(e: DragEvent) {
+    e.preventDefault();
+    this.dragDepth = 0;
+    this.dragging.set(false);
+    const file = e.dataTransfer?.files[0];
+    if (file && !this.reading()) void this.load(file);
+  }
+
+  private async load(file: File) {
+    const ext = file.name.split('.').pop()?.toLowerCase();
+    if (ext === 'doc') return this.error.set('doc');
+    if (ext !== 'docx') return this.error.set('type');
+    if (file.size > MAX_FILE) return this.error.set('tooBig');
+
+    const token = ++this.readToken;
+    const started = performance.now();
+    this.error.set(null);
+    this.reading.set(file.name);
+    let pack: ParsedPack | null = null;
+    try {
+      const { readDocx } = await import('../../core/docx');
+      pack = await readDocx(file);
+    } catch (err) {
+      console.error(err);
+    }
+    await new Promise((r) =>
+      setTimeout(r, Math.max(0, MIN_READING_MS - (performance.now() - started))),
+    );
+    if (token !== this.readToken) return; // a newer file replaced this one
+
+    this.reading.set(null);
+    if (!pack) return this.error.set('failed');
+    if (!pack.items.length) return this.error.set('noQuestions');
+
+    this.pack.set(pack);
+    this.file.set({ name: file.name, size: formatSize(file.size), at: new Date() });
+    this.name.set([pack.title, pack.subtitle].filter(Boolean).join(' — ').slice(0, 80));
+    this.showAll.set(false);
+    this.filter.set('all');
+    this.showRest.set(false);
+    this.expanded.set(new Set());
+
+    // on narrow screens the results sit below the format guide — bring them into view
+    requestAnimationFrame(() => {
+      const el = this.review().nativeElement;
+      if (el.getBoundingClientRect().top > innerHeight * 0.6)
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  // ── Review ───────────────────────────────────────────────
+  protected toggle(n: number) {
+    const next = new Set(this.expanded());
+    if (!next.delete(n)) next.add(n);
+    this.expanded.set(next);
+  }
+
+  protected readonly pad = pad;
+  protected readonly isUrl = (s: string) => URL_RE.test(s);
+  protected readonly errKey = (e: UploadError) => `err.${e}` as Key;
+  protected readonly warnKey = (w: Warning) => `warn.${w}` as Key;
+  protected readonly warnHelpKey = (w: Warning) => `warn.${w}.help` as Key;
+
+  /** Bar widths that don't depend on the real text, so they leak nothing about it. */
+  protected bars(n: number, lines: number): number[] {
+    return Array.from({ length: lines }, (_, i) =>
+      i === lines - 1 ? 40 + ((n * 13 + i * 7) % 32) : 88 + ((n * 7 + i * 5) % 10),
+    );
+  }
+
+  protected fields(it: ParsedItem): Key[] {
+    const out: Key[] = [];
+    if (it.a.answer) out.push('field.answer');
+    if (it.a.accepted) out.push('field.accepted');
+    if (it.a.comment) out.push('field.comment');
+    if (it.a.sources.length) out.push('field.sources');
+    return out;
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const hasHandout = (it: ParsedItem) => !!(it.q.handoutText || it.q.handoutImage);
+
+function formatSize(bytes: number): string {
+  return bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}

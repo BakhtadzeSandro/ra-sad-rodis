@@ -1,0 +1,16 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+
+export type IconName =
+  'check' | 'upload' | 'lock' | 'warn' | 'image' | 'doc' | 'down' | 'up' | 'hidden' | 'right';
+
+@Component({
+  selector: 'app-icon',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './icon.css',
+  templateUrl: './icon.html',
+})
+export class Icon {
+  readonly name = input.required<IconName>();
+  readonly size = input(18);
+  readonly stroke = input(1.75);
+}

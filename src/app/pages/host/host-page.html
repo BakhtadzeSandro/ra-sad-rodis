@@ -1,0 +1,396 @@
+<app-site-header />
+
+<main class="page">
+  <div class="intro">
+    <p class="label">{{ t('host.eyebrow') }}</p>
+    <h1 class="h1">{{ t('host.title') }}</h1>
+    <p class="lead">{{ t('host.lead') }}</p>
+  </div>
+
+  <div class="cols">
+    <!-- ── 01 · File ─────────────────────────────────────── -->
+    <section class="col-file" aria-labelledby="s1">
+      <h2 id="s1" class="step"><span class="mono">01</span>{{ t('host.step1') }}</h2>
+
+      <div
+        class="drop"
+        [class.is-over]="dragging()"
+        [class.is-error]="error()"
+        (dragenter)="onDragEnter($event)"
+        (dragleave)="onDragLeave()"
+        (dragover)="$event.preventDefault()"
+        (drop)="onDrop($event)"
+      >
+        <input
+          #fileInput
+          class="sr-only"
+          type="file"
+          tabindex="-1"
+          aria-hidden="true"
+          accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          (change)="onPicked(fileInput)"
+        />
+
+        @if (reading(); as readingName) {
+          <div class="file">
+            <span class="file-icon mono" aria-hidden="true">DOCX</span>
+            <div class="file-meta">
+              <span class="file-name">{{ readingName }}</span>
+              <span class="muted small">{{ t('drop.reading') }}</span>
+            </div>
+          </div>
+          <div class="bar bar-busy"></div>
+        } @else if (file(); as f) {
+          <div class="file">
+            <span class="file-icon mono" aria-hidden="true">DOCX</span>
+            <div class="file-meta">
+              <span class="file-name">{{ f.name }}</span>
+              <span class="muted small"
+                >{{ f.size }} · {{ t('drop.uploadedAt', { time: uploadedAt() }) }}</span
+              >
+            </div>
+          </div>
+          <div class="progress">
+            <div class="bar bar-done"></div>
+            <div class="progress-row small">
+              <span class="ok"><app-icon name="check" [stroke]="2" />{{ t('drop.read') }}</span>
+              <span class="muted">{{ t('count.questions', { n: counts().all }) }}</span>
+            </div>
+          </div>
+        } @else {
+          <div class="drop-empty">
+            <span class="file-icon mono" aria-hidden="true">DOCX</span>
+            <p>{{ dragging() ? t('drop.release') : t('drop.empty') }}</p>
+          </div>
+        }
+
+        @if (error(); as e) {
+          <p class="drop-error" role="alert">
+            <app-icon name="warn" [stroke]="2" />{{ t(errKey(e)) }}
+          </p>
+        }
+
+        <div class="drop-actions">
+          <button
+            type="button"
+            class="btn"
+            [class.btn-primary]="!file()"
+            [disabled]="!!reading()"
+            (click)="browse()"
+          >
+            <app-icon name="upload" />{{ file() ? t('drop.other') : t('drop.choose') }}
+          </button>
+          @if (file()) {
+            <span class="muted small">{{ t('drop.orDrop') }}</span>
+          }
+        </div>
+        <p class="drop-hint small muted">{{ t('drop.docHint') }}</p>
+      </div>
+
+      <div class="guide">
+        <h3>{{ t('guide.title') }}</h3>
+        <div class="paper guide-paper" lang="ka">
+          <p><mark>1.</mark></p>
+          <p class="g-gap g-dim" [attr.lang]="i18n.lang()">{{ t('guide.question') }}</p>
+          <p><mark>დასარიგებელი მასალა:</mark></p>
+          <p class="g-gap g-dim" [attr.lang]="i18n.lang()">{{ t('guide.handout') }}</p>
+          <p><mark>პასუხი:</mark> <span class="g-dim">…</span></p>
+          <p><mark>ჩათვლა:</mark> <span class="g-dim">…</span></p>
+          <p><mark>კომენტარი:</mark> <span class="g-dim">…</span></p>
+          <p>
+            <mark>წყარო:</mark>
+            <span class="g-dim" [attr.lang]="i18n.lang()">{{ t('guide.sources') }}</span>
+          </p>
+          <p><mark>ავტორი:</mark> <span class="g-dim">…</span></p>
+          <p class="g-next"><mark>2.</mark></p>
+        </div>
+        <ul class="guide-rules small muted">
+          @if (t('guide.langNote'); as note) {
+            <li><span class="mono" aria-hidden="true">—</span>{{ note }}</li>
+          }
+          <li><span class="mono" aria-hidden="true">—</span>{{ t('guide.rule1') }}</li>
+          <li><span class="mono" aria-hidden="true">—</span>{{ t('guide.rule2') }}</li>
+          <li><span class="mono" aria-hidden="true">—</span>{{ t('guide.rule3') }}</li>
+          <li><span class="mono" aria-hidden="true">—</span>{{ t('guide.rule4') }}</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ── 02 · Review ───────────────────────────────────── -->
+    <section #review class="col-review" aria-labelledby="s2" [attr.aria-busy]="!!reading()">
+      <div class="review-head">
+        <h2 id="s2" class="step"><span class="mono">02</span>{{ t('host.step2') }}</h2>
+        @if (pack() && !reading()) {
+          <div class="segmented" role="group" [attr.aria-label]="t('filter.label')">
+            @for (f of filters; track f.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="filter() === f.id"
+                (click)="filter.set(f.id)"
+              >
+                {{ t(f.key) }}
+                <span
+                  class="mono count"
+                  [class.count-warn]="f.id === 'warn' && counts().warn > 0"
+                  >{{ counts()[f.id] }}</span
+                >
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <p class="sr-only" role="status">
+        @if (reading()) {
+          {{ t('drop.reading') }}
+        } @else if (pack()) {
+          {{ t('drop.announce', { n: counts().all }) }}
+        }
+      </p>
+
+      @if (reading()) {
+        <div class="card list" aria-hidden="true">
+          @for (i of skeletonRows; track i) {
+            <div class="row">
+              <span class="skeleton sk-num"></span>
+              <div class="row-body">
+                <span class="skeleton sk-line" [style.width.%]="90 - i * 3"></span>
+                <span class="skeleton sk-line" [style.width.%]="48 + i * 6"></span>
+                <span class="skeleton sk-chips"></span>
+              </div>
+              <span class="skeleton sk-btn"></span>
+            </div>
+          }
+        </div>
+      } @else if (pack()) {
+        <div class="banner">
+          <p>
+            <app-icon name="lock" [size]="20" />{{
+              showAll() ? t('hide.noteOn') : t('hide.noteOff')
+            }}
+          </p>
+          <button
+            type="button"
+            class="btn btn-quiet switch-btn"
+            role="switch"
+            [attr.aria-checked]="showAll()"
+            (click)="showAll.set(!showAll())"
+          >
+            {{ t('hide.switch') }}<span class="switch-track" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="card list">
+          @for (it of rows(); track it.q.n) {
+            @let n = it.q.n;
+            @let open = expanded().has(n);
+            @let warned = it.warnings.length > 0;
+            <article
+              class="row"
+              [class.is-open]="open"
+              [class.is-warn]="warned"
+              [attr.aria-label]="t('row.label', { n })"
+            >
+              <span class="display num">{{ pad(n) }}</span>
+
+              <div class="row-body">
+                @if (showAll()) {
+                  @if (it.q.text) {
+                    <p class="q-text" [class.clamp]="!open">{{ it.q.text }}</p>
+                  }
+                } @else {
+                  <app-spoiler [widths]="bars(n, open ? 3 : 2)" [label]="t('hide.text')" />
+                }
+
+                @if (open && (it.q.handoutText || it.q.handoutImage)) {
+                  @if (showAll()) {
+                    <figure class="paper handout">
+                      <figcaption>{{ t('handout.title') }}</figcaption>
+                      @if (it.q.handoutText; as ht) {
+                        <p [class.short]="ht.length <= 24">{{ ht }}</p>
+                      }
+                      @if (it.q.handoutImage; as src) {
+                        <img [src]="src" [alt]="t('handout.imageAlt')" />
+                      }
+                    </figure>
+                  } @else {
+                    <span class="chip chip-paper tall">
+                      <app-icon [name]="it.q.handoutImage ? 'image' : 'doc'" [size]="16" />
+                      {{ t('handout.title') }} ·
+                      {{ t(it.q.handoutImage ? 'handout.kind.image' : 'handout.kind.text') }}
+                    </span>
+                  }
+                }
+
+                @if (!open) {
+                  <ul class="chips" [attr.aria-label]="t('field.found')">
+                    @for (w of it.warnings; track w) {
+                      <li class="chip chip-warn">
+                        <app-icon name="warn" [size]="14" [stroke]="2" />{{ t(warnKey(w)) }}
+                      </li>
+                    }
+                    @for (f of fields(it); track f) {
+                      <li class="chip">
+                        <app-icon name="check" [size]="14" [stroke]="2.25" />{{ t(f) }}
+                      </li>
+                    }
+                    @if (it.q.handoutImage) {
+                      <li class="chip chip-paper">
+                        <app-icon name="image" [size]="14" />{{ t('handout.image') }}
+                      </li>
+                    } @else if (it.q.handoutText) {
+                      <li class="chip chip-paper">
+                        <app-icon name="doc" [size]="14" />{{ t('handout.text') }}
+                      </li>
+                    }
+                  </ul>
+                }
+
+                @for (w of it.warnings; track w) {
+                  <p class="small muted">
+                    @if (open) {
+                      <strong class="warn-title">{{ t(warnKey(w)) }}.</strong>
+                    }
+                    {{ t(warnHelpKey(w)) }}
+                  </p>
+                }
+
+                @if (open) {
+                  <dl class="fields">
+                    @if (it.a.answer) {
+                      <dt class="label">{{ t('field.answer') }}</dt>
+                      <dd>
+                        @if (showAll()) {
+                          <span class="answer">{{ it.a.answer }}</span>
+                          @if (it.a.answerImage; as src) {
+                            <img class="answer-img" [src]="src" [alt]="t('answer.imageAlt')" />
+                          }
+                        } @else {
+                          <span class="hidden-pill"
+                            ><app-icon name="hidden" [size]="16" />{{ t('hide.value') }}</span
+                          >
+                        }
+                      </dd>
+                    }
+                    @if (it.a.accepted) {
+                      <dt class="label">{{ t('field.accepted') }}</dt>
+                      <dd>
+                        @if (showAll()) {
+                          <span class="value">{{ it.a.accepted }}</span>
+                        } @else {
+                          <span class="hidden-pill">{{ t('hide.value') }}</span>
+                        }
+                      </dd>
+                    }
+                    @if (it.a.comment) {
+                      <dt class="label">{{ t('field.comment') }}</dt>
+                      <dd>
+                        @if (showAll()) {
+                          <span class="value">{{ it.a.comment }}</span>
+                        } @else {
+                          <span class="hidden-pill">{{ t('hide.value') }}</span>
+                        }
+                      </dd>
+                    }
+                    @if (it.a.sources.length) {
+                      <dt class="label">{{ t('field.sources') }}</dt>
+                      <dd>
+                        @if (showAll()) {
+                          <ul class="sources">
+                            @for (s of it.a.sources; track $index) {
+                              <li>
+                                @if (isUrl(s)) {
+                                  <a [href]="s" target="_blank" rel="noopener noreferrer">{{
+                                    s
+                                  }}</a>
+                                } @else {
+                                  {{ s }}
+                                }
+                              </li>
+                            }
+                          </ul>
+                        } @else {
+                          <span class="hidden-pill">{{ t('hide.value') }}</span>
+                        }
+                      </dd>
+                    }
+                    @if (it.a.author) {
+                      <dt class="label">{{ t('field.author') }}</dt>
+                      <dd>
+                        <span class="value dim">{{ it.a.author }}</span>
+                      </dd>
+                    }
+                  </dl>
+                }
+              </div>
+
+              <div class="row-side">
+                @if (showAll() && !open && it.q.handoutImage; as src) {
+                  <img class="thumb" [src]="src" [alt]="t('handout.imageAlt')" />
+                }
+                @if (warned && !open) {
+                  <button type="button" class="btn btn-warn reupload" (click)="browse()">
+                    <app-icon name="upload" [size]="16" /><span>{{ t('warn.reupload') }}</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn btn-quiet btn-icon"
+                  [attr.aria-expanded]="open"
+                  [attr.aria-label]="t(open ? 'row.collapse' : 'row.expand', { n })"
+                  (click)="toggle(n)"
+                >
+                  <app-icon [name]="open ? 'up' : 'down'" [size]="20" />
+                </button>
+              </div>
+            </article>
+          } @empty {
+            <p class="list-empty muted">{{ t('filter.empty') }}</p>
+          }
+
+          @if (rest(); as r) {
+            <div class="rest">
+              <p class="muted">
+                <span class="display rest-range">{{ r.range }}</span>
+                <span
+                  >{{ t('rest.more', { n: r.count })
+                  }}{{ r.clean ? ' — ' + t('rest.allFound') : '' }}</span
+                >
+              </p>
+              <button type="button" class="btn btn-quiet" (click)="showRest.set(true)">
+                {{ t('rest.show') }}<app-icon name="down" [size]="16" />
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="card create">
+          <div class="create-name">
+            <label for="pkname" class="small muted">{{ t('pack.name') }}</label>
+            <input
+              id="pkname"
+              class="input"
+              type="text"
+              maxlength="80"
+              autocomplete="off"
+              [value]="name()"
+              (input)="name.set($any($event.target).value)"
+            />
+          </div>
+          <!-- wired up in the lobby step -->
+          <button type="button" class="btn btn-primary btn-lg" disabled>
+            {{ t('pack.create') }}<app-icon name="right" [stroke]="2" />
+          </button>
+        </div>
+        @if (counts().warn; as w) {
+          <p class="small muted">{{ t('pack.warnLeft', { n: w }) }}</p>
+        }
+      } @else {
+        <div class="card review-empty">
+          <app-icon name="doc" [size]="28" [stroke]="1.5" />
+          <p class="muted">{{ t('review.empty') }}</p>
+        </div>
+      }
+    </section>
+  </div>
+</main>

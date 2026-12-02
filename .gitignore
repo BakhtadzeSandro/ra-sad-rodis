@@ -44,5 +44,5 @@ __screenshots__/
 Thumbs.db
 
 # Real question packs contain answers — keep them out of the public repo
-/fixtures/*.docx
+/fixtures/sample-pack.docx
 *.zip
