@@ -111,11 +111,14 @@
       <ul class="players">
         @for (p of store.players(); track p.uid) {
           @let mine = p.uid === store.uid();
-          <li [class.fresh]="p.uid === fresh()">
+          @let away = !mine && !store.isOnline(p);
+          <li [class.fresh]="p.uid === fresh()" [class.away]="away">
             <span class="avatar" aria-hidden="true">{{ initial(p.name) }}</span>
             <span class="pname">{{ p.name }}</span>
             @if (mine) {
               <span class="tag">{{ t('lobby.you') }}</span>
+            } @else if (away) {
+              <span class="tag">{{ t('lobby.away') }}</span>
             } @else if (p.uid === fresh()) {
               <span class="tag accent">{{ t('lobby.justNow') }}</span>
             }

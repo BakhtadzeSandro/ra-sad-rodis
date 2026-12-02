@@ -26,6 +26,8 @@ const MIN_READING_MS = 450; // long enough that the loader never just flashes
 const PREVIEW_ROWS = 8;
 const URL_RE = /^https?:\/\/\S+$/;
 
+const NAME_KEY = 'rsr:name';
+
 @Component({
   selector: 'app-host-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,13 +61,10 @@ export class HostPage {
   protected readonly expanded = signal<ReadonlySet<number>>(new Set());
   protected readonly name = signal('');
   protected readonly creating = signal(false);
-  protected readonly createError = signal<'pack.createErr' | 'pack.signInErr' | null>(null);
-  /** The host has to sign in with Google before a session can be created. */
-  protected readonly needsSignIn = computed(() => {
-    const user = this.backend.user();
-    return !this.backend.isLocal && (!user || user.anonymous);
-  });
-
+  protected readonly createError = signal<'pack.createErr' | null>(null);
+  /** How the host appears in the player list; shared with the join form's saved name. */
+  protected readonly hostName = signal(localStorage.getItem(NAME_KEY) ?? '');
+  protected readonly nameMax = NAME_MAX;
   protected readonly skeletonRows = [0, 1, 2, 3, 4];
   protected readonly filters: { id: Filter; key: Key }[] = [
     { id: 'all', key: 'filter.all' },
@@ -202,14 +201,7 @@ export class HostPage {
     this.creating.set(true);
     this.createError.set(null);
     try {
-      try {
-        await this.backend.signInHost();
-      } catch (err) {
-        console.error(err);
-        this.createError.set('pack.signInErr');
-        this.creating.set(false);
-        return;
-      }
+      await this.backend.signIn();
       const title = this.name().trim() || pack.title || this.file()?.name || '';
       const packId = await this.backend.savePack(pack, title);
       const session = await this.backend.createSession({
@@ -220,7 +212,8 @@ export class HostPage {
         handoutCount: this.counts().handout,
       });
       // the host plays too, so they are in the player list from the start
-      const hostName = (this.backend.user()?.name ?? this.t('host.name')).slice(0, NAME_MAX);
+      const hostName = this.hostName().trim().slice(0, NAME_MAX) || this.t('host.name');
+      localStorage.setItem(NAME_KEY, hostName);
       await this.backend.join(session.id, hostName);
       await this.router.navigate(['/s', session.code]);
     } catch (err) {

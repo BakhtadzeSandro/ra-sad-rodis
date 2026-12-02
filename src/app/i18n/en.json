@@ -171,6 +171,8 @@
   "hostbar.hint.ended": "The session is over — every player sees this screen.",
   "hostbar.otherPack": "Another pack",
   "hostbar.newSession": "New session",
-  "pack.signInHint": "You'll sign in with Google to create the session — that keeps the pack yours alone.",
-  "pack.signInErr": "Google sign-in didn't complete. Allow the pop-up and try again."
+  "lobby.away": "away",
+  "status.offline": "No internet connection. Everything will catch up by itself once it is back.",
+  "status.hostAway": "The host is away. The game continues when they are back.",
+  "pack.browserHint": "You run the game from this browser — no account needed. Don't clear your browser data or use an incognito window until the game is over."
 }

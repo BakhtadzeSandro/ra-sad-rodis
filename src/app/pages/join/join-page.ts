@@ -77,7 +77,7 @@ export class JoinPage {
     this.busy.set(true);
     this.error.set(null);
     try {
-      if (!this.backend.user()) await this.backend.signInPlayer();
+      if (!this.backend.user()) await this.backend.signIn();
       const id = await this.backend.findSession(code);
       const session = id ? await this.backend.getSession(id) : null;
       if (!id || !session) return this.error.set('code');

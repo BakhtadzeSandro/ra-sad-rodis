@@ -54,9 +54,6 @@ export interface Player {
 
 export interface User {
   uid: string;
-  name: string | null;
-  /** A player without an account. Hosts sign in with Google. */
-  anonymous: boolean;
 }
 
 export const NAME_MAX = 24;

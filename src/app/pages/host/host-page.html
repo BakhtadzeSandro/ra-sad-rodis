@@ -378,6 +378,20 @@
               (input)="name.set($any($event.target).value)"
             />
           </div>
+          <div class="create-name host-name">
+            <label for="hostname" class="small muted">{{ t('join.name') }}</label>
+            <input
+              id="hostname"
+              class="input"
+              type="text"
+              autocomplete="nickname"
+              [maxLength]="nameMax"
+              [placeholder]="t('host.name')"
+              [value]="hostName()"
+              [disabled]="creating()"
+              (input)="hostName.set($any($event.target).value)"
+            />
+          </div>
           <button
             type="button"
             class="btn btn-primary btn-lg"
@@ -395,9 +409,7 @@
         @if (createError(); as key) {
           <p class="create-error" role="alert"><app-icon name="warn" [stroke]="2" />{{ t(key) }}</p>
         }
-        @if (needsSignIn()) {
-          <p class="small muted">{{ t('pack.signInHint') }}</p>
-        }
+        <p class="small muted">{{ t('pack.browserHint') }}</p>
         @if (counts().warn; as w) {
           <p class="small muted">{{ t('pack.warnLeft', { n: w }) }}</p>
         }

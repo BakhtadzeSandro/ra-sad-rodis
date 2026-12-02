@@ -1,13 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { initializeApp } from 'firebase/app';
-import {
-  GoogleAuthProvider,
-  User as AuthUser,
-  getAuth,
-  onAuthStateChanged,
-  signInAnonymously,
-  signInWithPopup,
-} from 'firebase/auth';
+import { User as AuthUser, getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   DocumentData,
   DocumentSnapshot,
@@ -36,15 +29,22 @@ import { randomCode } from './local-backend';
 const BATCH_BYTES = 3_000_000;
 const BATCH_DOCS = 200;
 
-const toUser = (u: AuthUser | null): User | null =>
-  u ? { uid: u.uid, name: u.displayName, anonymous: u.isAnonymous } : null;
+const toUser = (u: AuthUser | null): User | null => (u ? { uid: u.uid } : null);
+
+const toPlayer = (uid: string, data: DocumentData): Player => ({
+  uid,
+  name: String(data['name'] ?? ''),
+  joinedAt: millis(data['joinedAt']),
+  lastSeen: millis(data['lastSeen']),
+});
 
 const millis = (value: unknown): number =>
   value instanceof Timestamp ? value.toMillis() : typeof value === 'number' ? value : Date.now();
 
 /**
  * The real thing: Firebase Auth + Firestore.
- * The host signs in with Google and owns the pack; players are anonymous.
+ * Nobody has an account: each browser gets an anonymous identity that it keeps between visits.
+ * Whoever uploads a pack owns it and hosts its sessions.
  * Security rules (firestore.rules) decide who may read and write what.
  */
 @Injectable()
@@ -68,15 +68,7 @@ export class FirebaseBackend extends Backend {
   }
 
   // ── Sign-in ──────────────────────────────────────────────
-  async signInHost() {
-    await this.auth.authStateReady();
-    const current = this.auth.currentUser;
-    if (current && !current.isAnonymous) return;
-    const { user } = await signInWithPopup(this.auth, new GoogleAuthProvider());
-    this._user.set(toUser(user));
-  }
-
-  async signInPlayer() {
+  async signIn() {
     await this.auth.authStateReady();
     const user = this.auth.currentUser ?? (await signInAnonymously(this.auth)).user;
     this._user.set(toUser(user));
@@ -246,17 +238,18 @@ export class FirebaseBackend extends Backend {
       (snap) =>
         cb(
           snap.docs
-            .map((d) => {
-              const data = d.data({ serverTimestamps: 'estimate' });
-              return {
-                uid: d.id,
-                name: String(data['name'] ?? ''),
-                joinedAt: millis(data['joinedAt']),
-                lastSeen: millis(data['lastSeen']),
-              };
-            })
+            .map((d) => toPlayer(d.id, d.data({ serverTimestamps: 'estimate' })))
             .sort((a, b) => a.joinedAt - b.joinedAt),
         ),
+      (err) => console.error(err),
+    );
+  }
+
+  watchPlayer(sessionId: string, uid: string, cb: (p: Player | null) => void) {
+    return onSnapshot(
+      doc(this.db, 'sessions', sessionId, 'players', uid),
+      (snap) =>
+        cb(snap.exists() ? toPlayer(snap.id, snap.data({ serverTimestamps: 'estimate' })) : null),
       (err) => console.error(err),
     );
   }

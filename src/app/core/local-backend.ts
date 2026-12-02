@@ -32,8 +32,6 @@ export class LocalBackend extends Backend {
   readonly isLocal = true;
   readonly user = signal<User | null | undefined>({
     uid: tabUid(),
-    name: null,
-    anonymous: false,
   }).asReadonly();
 
   private readonly listeners = new Map<string, Set<() => void>>();
@@ -44,8 +42,7 @@ export class LocalBackend extends Backend {
     this.collectGarbage();
   }
 
-  async signInHost() {}
-  async signInPlayer() {}
+  async signIn() {}
 
   now() {
     return Date.now();
@@ -152,6 +149,11 @@ export class LocalBackend extends Backend {
           .sort((a, b) => a.joinedAt - b.joinedAt),
       ),
     );
+  }
+
+  watchPlayer(sessionId: string, uid: string, cb: (p: Player | null) => void) {
+    const key = `player:${sessionId}:${uid}`;
+    return this.watch(key, () => cb(this.read<Player>(key)));
   }
 
   // ── Storage plumbing ─────────────────────────────────────

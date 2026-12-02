@@ -465,6 +465,9 @@
   align-items: flex-end;
   padding: 24px;
 }
+.create-name.host-name {
+  flex: 1 1 180px;
+}
 .create-name {
   flex: 1 1 280px;
   display: flex;

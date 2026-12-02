@@ -22,8 +22,8 @@ export abstract class Backend {
   /** undefined while the sign-in state is still loading. */
   abstract readonly user: Signal<User | null | undefined>;
 
-  abstract signInHost(): Promise<void>;
-  abstract signInPlayer(): Promise<void>;
+  /** Gives this browser an identity if it has none. No accounts: the browser remembers who it is. */
+  abstract signIn(): Promise<void>;
 
   /** Server-aligned clock, in ms. */
   abstract now(): number;
@@ -54,4 +54,6 @@ export abstract class Backend {
   abstract heartbeat(sessionId: string): Promise<void>;
   abstract leave(sessionId: string): Promise<void>;
   abstract watchPlayers(sessionId: string, cb: (players: Player[]) => void): Unsubscribe;
+  /** One player's record — far cheaper than the whole list when that is all a screen needs. */
+  abstract watchPlayer(sessionId: string, uid: string, cb: (p: Player | null) => void): Unsubscribe;
 }

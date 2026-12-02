@@ -14,8 +14,8 @@ Design and data model: `docs/handoff/HANDOFF.md`. Where this plan differs from t
 | 4 | Join, lobby, waiting room | done |
 | 5 | Game screen + host bar + timer | done |
 | 6 | End screen | done |
-| 7 | Firebase: real backend, rules, sign-in | code done — rules must be published (see below) |
-| 8 | Presence, error states, QR, polish | |
+| 7 | Firebase: real backend, rules, sign-in | done — no accounts: host and players are anonymous, the host just enters a name |
+| 8 | Presence, errors, polish | done |
 | 9 | Deploy | needs you |
 
 Each step ends with something you can open and try.

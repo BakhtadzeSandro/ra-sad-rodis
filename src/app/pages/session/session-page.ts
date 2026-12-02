@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  signal,
   computed,
   effect,
   inject,
@@ -11,6 +13,7 @@ import { Clock } from '../../core/clock';
 import { SessionStore } from '../../core/session-store';
 import { I18n } from '../../i18n/i18n';
 import { cleanCode } from '../../ui/code-input/code-input';
+import { StatusBanner } from '../../ui/status-banner/status-banner';
 import { Notice } from '../../ui/notice/notice';
 import { Splash } from '../../ui/splash/splash';
 import { JoinPage } from '../join/join-page';
@@ -25,7 +28,7 @@ type View = 'loading' | 'notFound' | 'ended' | 'end' | 'join' | 'lobby' | 'waiti
 @Component({
   selector: 'app-session-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [End, Game, JoinPage, Lobby, Notice, Splash, Waiting],
+  imports: [StatusBanner, End, Game, JoinPage, Lobby, Notice, Splash, Waiting],
   providers: [Clock, SessionStore],
   styleUrl: './session-page.css',
   templateUrl: './session-page.html',
@@ -49,7 +52,26 @@ export class SessionPage {
     return session.status === 'lobby' ? 'waiting' : 'live';
   });
 
+  private readonly offline = signal(!navigator.onLine);
+
+  /** What is wrong right now, if anything. */
+  protected readonly trouble = computed(() => {
+    if (this.offline()) return this.t('status.offline');
+    const view = this.view();
+    if ((view === 'waiting' || view === 'live') && !this.store.isHost() && !this.store.hostOnline())
+      return this.t('status.hostAway');
+    return null;
+  });
+
   constructor() {
+    const update = () => this.offline.set(!navigator.onLine);
+    addEventListener('online', update);
+    addEventListener('offline', update);
+    inject(DestroyRef).onDestroy(() => {
+      removeEventListener('online', update);
+      removeEventListener('offline', update);
+    });
+
     effect(() => {
       const code = this.cleanCode();
       untracked(() => void this.store.open(code));

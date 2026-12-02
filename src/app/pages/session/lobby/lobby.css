@@ -217,6 +217,10 @@ h2 {
   min-width: 0;
   transition: box-shadow 0.3s;
 }
+.players .avatar,
+.players .pname {
+  transition: opacity 0.3s;
+}
 .avatar {
   flex: none;
   width: 32px;
@@ -246,6 +250,10 @@ h2 {
 }
 .tag.accent {
   color: var(--accent);
+}
+.players li.away .avatar,
+.players li.away .pname {
+  opacity: 0.4;
 }
 .players li.fresh {
   box-shadow: inset 0 0 0 1px var(--accent);

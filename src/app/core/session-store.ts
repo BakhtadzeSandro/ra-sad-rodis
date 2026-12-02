@@ -4,6 +4,8 @@ import { Clock } from './clock';
 import { Current, Phase, Player, Session, TimerSettings } from './models';
 
 const HEARTBEAT_MS = 30_000;
+/** Two missed heartbeats and a bit: after this long without a sign of life someone counts as away. */
+const AWAY_MS = 75_000;
 
 /** Live state of one session, plus the actions the host and players can take. One per session page. */
 @Injectable()
@@ -18,6 +20,25 @@ export class SessionStore {
   readonly uid = computed(() => this.backend.user()?.uid ?? null);
   readonly isHost = computed(() => !!this.uid() && this.session()?.hostUid === this.uid());
   readonly me = computed(() => this.players().find((p) => p.uid === this.uid()) ?? null);
+
+  /**
+   * Players need the whole list only in the lobby. During the game they follow just the host and
+   * themselves — otherwise every heartbeat of every player is re-read by every other player.
+   */
+  private readonly narrow = computed(() => {
+    const session = this.session();
+    return !!session && session.status !== 'lobby' && !this.isHost();
+  });
+
+  /** false once the host has shown no sign of life for a while. Unknown counts as present. */
+  readonly hostOnline = computed(() => {
+    const host = this.players().find((p) => p.uid === this.session()?.hostUid);
+    return !host || this.isOnline(host);
+  });
+
+  isOnline(player: Player): boolean {
+    return this.clock.now() - player.lastSeen < AWAY_MS;
+  }
 
   /** Whole seconds left on the running timer; the full length when it is not running. */
   readonly remaining = computed(() => {
@@ -34,17 +55,60 @@ export class SessionStore {
   private readonly pending = signal(0);
 
   private unsubscribe: Unsubscribe[] = [];
+  private stopPlayers: Unsubscribe = () => {};
 
   constructor() {
-    // keep our player record fresh for as long as we are in the session
-    const beat = setInterval(() => {
-      const id = this.session()?.id;
-      if (id && this.me()) void this.backend.heartbeat(id).catch(() => {});
-    }, HEARTBEAT_MS);
-
     inject(DestroyRef).onDestroy(() => {
-      clearInterval(beat);
+      removeEventListener('visibilitychange', onVisible);
       this.close();
+      this.stopPlayers();
+    });
+
+    // Keep our player record fresh. Players only while their tab is visible; the host always,
+    // because the host's tab usually sits behind a voice call and must not look "away".
+    // Driven by the clock, which keeps ticking in background tabs.
+    let lastBeat = Date.now();
+    const beat = () => {
+      const id = this.session()?.id;
+      if (!id || !this.me() || this.session()?.status === 'ended') return;
+      lastBeat = Date.now();
+      void this.backend.heartbeat(id).catch(() => {});
+    };
+    effect(() => {
+      this.clock.now();
+      if (Date.now() - lastBeat < HEARTBEAT_MS) return;
+      untracked(() => {
+        if (this.isHost() || document.visibilityState === 'visible') beat();
+      });
+    });
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastBeat > 5000) beat();
+    };
+    addEventListener('visibilitychange', onVisible);
+
+    // Follow the player list — all of it, or just the host and ourselves (see `narrow`).
+    // Only ids are read here, so a new question does not restart the listeners.
+    const sessionId = computed(() => (this.state() === 'ready' ? this.session()?.id : undefined));
+    const hostUid = computed(() => this.session()?.hostUid);
+    effect((onCleanup) => {
+      const id = sessionId();
+      const uid = this.uid();
+      const host = hostUid();
+      if (!id || !uid || !host) return;
+      if (!this.narrow()) {
+        this.stopPlayers = this.backend.watchPlayers(id, (p) => this.players.set(p));
+      } else {
+        // wait for both answers before replacing the list, so nobody "leaves" for a moment
+        const seen = new Map<string, Player | null>();
+        const follow = (who: string) =>
+          this.backend.watchPlayer(id, who, (p) => {
+            seen.set(who, p);
+            if (seen.size === 2) this.players.set([...seen.values()].filter((x) => !!x));
+          });
+        const stops = [follow(host), follow(uid)];
+        this.stopPlayers = () => stops.forEach((stop) => stop());
+      }
+      onCleanup(() => this.stopPlayers());
     });
 
     // The host's browser runs the game: when the time is up it shows the answer to everyone.
@@ -68,15 +132,12 @@ export class SessionStore {
     this.session.set(null);
     this.players.set([]);
     try {
-      if (!this.backend.user()) await this.backend.signInPlayer();
+      if (!this.backend.user()) await this.backend.signIn();
       const id = await this.backend.findSession(code);
       const first = id ? await this.backend.getSession(id) : null;
       if (!id || !first) return this.state.set('notFound');
       this.session.set(first);
-      this.unsubscribe = [
-        this.backend.watchSession(id, (s) => this.session.set(s)),
-        this.backend.watchPlayers(id, (p) => this.players.set(p)),
-      ];
+      this.unsubscribe = [this.backend.watchSession(id, (s) => this.session.set(s))];
       this.state.set('ready');
       // lines this device's clock up with the server's, for the timer; fails harmlessly before joining
       void this.backend.heartbeat(id).catch(() => {});

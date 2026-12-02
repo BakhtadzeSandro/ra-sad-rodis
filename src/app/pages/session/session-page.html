@@ -1,3 +1,7 @@
+@if (trouble(); as text) {
+  <app-status-banner [text]="text" />
+}
+
 @switch (view()) {
   @case ('loading') {
     <app-splash [text]="t('session.loading')" />
