@@ -46,3 +46,6 @@ Thumbs.db
 # Real question packs contain answers — keep them out of the public repo
 /fixtures/sample-pack.docx
 *.zip
+
+# Firebase CLI cache
+/.firebase/

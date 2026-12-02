@@ -16,7 +16,7 @@ Design and data model: `docs/handoff/HANDOFF.md`. Where this plan differs from t
 | 6 | End screen | done |
 | 7 | Firebase: real backend, rules, sign-in | done — no accounts: host and players are anonymous, the host just enters a name |
 | 8 | Presence, errors, polish | done |
-| 9 | Deploy | needs you |
+| 9 | Deploy | done — https://rasadrodis-aabb3.web.app |
 
 Each step ends with something you can open and try.
 
@@ -132,3 +132,4 @@ Chat, answer submission, scoring, pack list, session list, in-app question editi
 - Rules live in `firestore.rules`. Publish them in the Firebase console (Firestore → Rules) or with `npx firebase-tools deploy --only firestore:rules`.
 - `node scripts/check-firebase.mjs` checks that sign-in and the rules are live.
 - Demo mode (data stays in the browser): open any page with `?demo=1`; `?demo=0` turns it off.
+- Deploy: `npx ng build` then `npx firebase-tools deploy --only hosting,firestore:rules`.
