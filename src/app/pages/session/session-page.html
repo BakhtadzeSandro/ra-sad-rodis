@@ -18,7 +18,6 @@
     <app-waiting />
   }
   @case ('live') {
-    <!-- the game screen arrives in the next step -->
-    <app-notice [text]="t('game.started')" />
+    <app-game />
   }
 }

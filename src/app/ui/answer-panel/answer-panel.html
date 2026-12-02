@@ -1,0 +1,49 @@
+@let a = answer();
+
+<p id="ans" class="cap">{{ t('field.answer') }}</p>
+@if (a.answer) {
+  <p class="answer" [class]="size()">{{ a.answer }}</p>
+} @else {
+  <p class="answer lg">{{ t('answer.missing') }}</p>
+}
+
+@if (a.hasImage) {
+  @if (image(); as src) {
+    <img [src]="src" [alt]="t('answer.imageAlt')" />
+  } @else {
+    <span class="img-loading" aria-hidden="true"></span>
+  }
+}
+
+@if (a.accepted) {
+  <p class="accepted">
+    <strong>{{ t('field.accepted') }}:</strong> {{ a.accepted }}
+  </p>
+}
+@if (a.comment) {
+  <p class="comment">{{ a.comment }}</p>
+}
+
+@if (a.sources.length || a.author) {
+  <div class="foot">
+    @if (a.sources.length) {
+      <p class="foot-label">{{ t('field.sources') }}</p>
+      <ul>
+        @for (s of a.sources; track $index) {
+          <li>
+            @if (isUrl(s)) {
+              <a [href]="s" target="_blank" rel="noopener noreferrer">{{ s }}</a>
+            } @else {
+              {{ s }}
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (a.author) {
+      <p>
+        <span class="foot-label">{{ t('field.author') }}:</span> {{ a.author }}
+      </p>
+    }
+  </div>
+}

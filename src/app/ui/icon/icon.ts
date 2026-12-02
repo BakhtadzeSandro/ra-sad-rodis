@@ -12,7 +12,11 @@ export type IconName =
   | 'hidden'
   | 'right'
   | 'copy'
-  | 'timer';
+  | 'timer'
+  | 'left'
+  | 'play'
+  | 'eye'
+  | 'flag';
 
 @Component({
   selector: 'app-icon',

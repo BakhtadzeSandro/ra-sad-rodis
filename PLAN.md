@@ -12,8 +12,8 @@ Design and data model: `docs/handoff/HANDOFF.md`. Where this plan differs from t
 | 2 | Design tokens + upload and review screen + KA/EN texts | done |
 | 3 | Backend layer + local demo mode | done |
 | 4 | Join, lobby, waiting room | done |
-| 5 | Game screen + host bar + timer | next |
-| 6 | End screen | |
+| 5 | Game screen + host bar + timer | done |
+| 6 | End screen | next |
 | 7 | Firebase: real backend, rules, sign-in | needs you |
 | 8 | Presence, error states, QR, polish | |
 | 9 | Deploy | needs you |

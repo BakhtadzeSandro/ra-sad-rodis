@@ -1,0 +1,100 @@
+@let s = session();
+@let cur = current();
+
+<header>
+  <div class="id">
+    <app-wordmark class="mark" />
+    <span class="sep" aria-hidden="true"></span>
+    <span class="title">{{ s.title }}</span>
+  </div>
+  <div class="right">
+    @if (cur) {
+      <p class="count">
+        {{ t('game.question') }} <span class="mono">{{ cur.n }} / {{ s.total }}</span>
+      </p>
+    }
+    <app-lang-switch />
+  </div>
+</header>
+
+<div class="segments" aria-hidden="true" [class.tight]="s.total > 24">
+  @for (seg of segments(); track $index) {
+    <span [class]="seg"></span>
+  }
+</div>
+
+@if (cur) {
+  <main [class.solo]="!showRing() && !cur.answer">
+    <section class="question" aria-labelledby="qn">
+      <h1 id="qn">
+        <span class="num">{{ cur.n }}</span>
+        <span class="num-label">{{ t('game.question') }}</span>
+      </h1>
+      <p class="text" [class]="textSize()">{{ cur.question.text }}</p>
+
+      @if (cur.question.handoutText || cur.question.hasHandoutImage) {
+        <figure class="handout">
+          <figcaption>{{ t('handout.title') }}</figcaption>
+          @if (cur.question.handoutText) {
+            <p>{{ cur.question.handoutText }}</p>
+          }
+          @if (cur.question.hasHandoutImage) {
+            @if (handoutImage(); as src) {
+              <img [src]="src" [alt]="t('handout.imageAlt')" />
+            } @else {
+              <span class="img-loading" role="img" [attr.aria-label]="t('session.loading')"></span>
+            }
+          }
+        </figure>
+      }
+    </section>
+
+    <aside [attr.aria-label]="t('game.aside')" aria-live="polite">
+      @if (cur.answer; as answer) {
+        <app-answer-panel [answer]="answer" [image]="answerImage()" />
+      } @else if (showRing()) {
+        <div class="clock" [class.hot]="hot()" [class.idle]="!running()">
+          <app-minute-ring
+            class="ring-lg"
+            [mode]="running() ? 'timer' : 'idle'"
+            [seconds]="seconds()"
+            [remaining]="remaining()"
+          >
+            <span class="digits" aria-hidden="true">{{ remaining() }}</span>
+            <span class="caption">{{ caption() }}</span>
+          </app-minute-ring>
+          <p class="auto"><span aria-hidden="true"></span>{{ t('game.autoNote') }}</p>
+        </div>
+      }
+    </aside>
+  </main>
+} @else {
+  <main class="solo">
+    <p class="muted">{{ t('game.loading') }}</p>
+  </main>
+}
+
+<div class="dock">
+  @if (cur && showRing()) {
+    <div class="timer-bar" [class.hot]="hot()" [class.idle]="!running()" aria-hidden="true">
+      <app-minute-ring
+        [mode]="running() ? 'timer' : 'idle'"
+        [size]="64"
+        [tickWidth]="2"
+        [tickHeight]="6"
+        [tickLong]="9"
+        [seconds]="seconds()"
+        [remaining]="remaining()"
+      >
+        <span class="digits">{{ remaining() }}</span>
+      </app-minute-ring>
+      <div>
+        <p class="caption">{{ caption() }}</p>
+        <p class="auto">{{ t('game.autoNote') }}</p>
+      </div>
+    </div>
+  }
+  @if (cur && store.isHost()) {
+    <app-host-bar [remaining]="remaining()" />
+  }
+</div>

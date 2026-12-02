@@ -7,12 +7,14 @@ import {
   input,
   untracked,
 } from '@angular/core';
+import { Clock } from '../../core/clock';
 import { SessionStore } from '../../core/session-store';
 import { I18n } from '../../i18n/i18n';
 import { cleanCode } from '../../ui/code-input/code-input';
 import { Notice } from '../../ui/notice/notice';
 import { Splash } from '../../ui/splash/splash';
 import { JoinPage } from '../join/join-page';
+import { Game } from './game/game';
 import { Lobby } from './lobby/lobby';
 import { Waiting } from './waiting/waiting';
 
@@ -22,8 +24,8 @@ type View = 'loading' | 'notFound' | 'ended' | 'join' | 'lobby' | 'waiting' | 'l
 @Component({
   selector: 'app-session-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [JoinPage, Lobby, Notice, Splash, Waiting],
-  providers: [SessionStore],
+  imports: [Game, JoinPage, Lobby, Notice, Splash, Waiting],
+  providers: [Clock, SessionStore],
   styleUrl: './session-page.css',
   templateUrl: './session-page.html',
 })

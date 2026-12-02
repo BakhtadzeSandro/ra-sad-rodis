@@ -1,0 +1,133 @@
+:host {
+  width: 100%;
+  padding: 30px 32px 28px;
+  border-radius: 20px;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: answer-in 0.35s ease-out;
+}
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.cap {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--on-accent-label);
+}
+.answer {
+  font-weight: 900;
+  font-stretch: 68%;
+  line-height: 1.02;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+.answer.xl {
+  font-size: 76px;
+}
+.answer.lg {
+  font-size: 46px;
+}
+.answer.md {
+  font-size: 30px;
+  line-height: 1.12;
+  font-stretch: 75%;
+}
+img,
+.img-loading {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+}
+img {
+  max-height: 360px;
+  object-fit: contain;
+  object-position: left top;
+}
+.img-loading {
+  height: 200px;
+  background: rgba(19, 18, 17, 0.12);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.accepted {
+  font-size: 17px;
+  white-space: pre-line;
+}
+.accepted strong {
+  font-weight: 700;
+}
+.comment {
+  margin-top: 6px;
+  font-size: 19px;
+  line-height: 1.55;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.foot {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(19, 18, 17, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--on-accent-muted);
+  overflow-wrap: anywhere;
+}
+.foot-label {
+  font-weight: 700;
+}
+.foot ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.foot a {
+  color: inherit;
+}
+.foot a:hover {
+  color: var(--on-accent);
+}
+:host a:focus-visible {
+  outline-color: var(--on-accent);
+}
+
+@media (max-width: 720px) {
+  :host {
+    padding: 18px 20px;
+    border-radius: 16px;
+    gap: 8px;
+  }
+  .cap {
+    font-size: 12px;
+  }
+  .answer.xl,
+  .answer.lg {
+    font-size: 46px;
+  }
+  .answer.lg {
+    font-size: 30px;
+  }
+  .answer.md {
+    font-size: 24px;
+  }
+  .accepted {
+    font-size: 15px;
+  }
+  .comment {
+    margin-top: 4px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .foot {
+    padding-top: 10px;
+    font-size: 13px;
+  }
+}

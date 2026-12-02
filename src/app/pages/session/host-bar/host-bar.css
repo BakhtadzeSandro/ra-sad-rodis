@@ -1,0 +1,125 @@
+:host {
+  display: block;
+  border-top: 1px solid var(--line-2);
+  background: var(--panel);
+}
+.in {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 14px var(--pad);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.info {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hint {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.hint.failed {
+  color: var(--hot-text);
+}
+.only {
+  font-size: 13px;
+  color: var(--faint);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 22px;
+  border-radius: 12px;
+  border: 1px solid var(--line-3);
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.hb:hover:not(:disabled) {
+  background: var(--panel-2);
+}
+.hb.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.hb.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.hb.back {
+  padding: 0 16px;
+  gap: 8px;
+  border-color: var(--line-2);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .in {
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .pill,
+  .only {
+    display: none;
+  }
+  .hint {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .hb {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 48px;
+    padding: 0 10px;
+    gap: 8px;
+    font-size: 14px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .hb.back {
+    flex: none;
+    width: 48px;
+    padding: 0;
+  }
+  .hb.back span {
+    display: none;
+  }
+}

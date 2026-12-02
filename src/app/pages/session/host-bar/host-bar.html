@@ -1,0 +1,56 @@
+@let busy = store.busy();
+
+<div class="in">
+  <div class="info">
+    <span class="pill">{{ t('host.name') }}</span>
+    <span class="hint" [class.failed]="failed()" role="status">{{ hint() }}</span>
+    <span class="only">{{ t('hostbar.only') }}</span>
+  </div>
+
+  <div class="actions">
+    <button
+      type="button"
+      class="hb back"
+      [disabled]="busy || first()"
+      [attr.aria-label]="t('hostbar.back')"
+      (click)="run('back')"
+    >
+      <app-icon name="left" /><span>{{ t('hostbar.back') }}</span>
+    </button>
+
+    @switch (phase()) {
+      @case ('question') {
+        @if (timerOn()) {
+          <button type="button" class="hb primary" [disabled]="busy" (click)="run('startTimer')">
+            <app-icon name="play" />{{ t(minute() ? 'hostbar.startMinute' : 'hostbar.start') }}
+          </button>
+        }
+        <button
+          type="button"
+          class="hb"
+          [class.primary]="!timerOn()"
+          [disabled]="busy"
+          (click)="run('reveal')"
+        >
+          <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.reveal') }}
+        </button>
+      }
+      @case ('timer') {
+        <button type="button" class="hb" [disabled]="busy" (click)="run('reveal')">
+          <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.revealNow') }}
+        </button>
+      }
+      @case ('answer') {
+        @if (last()) {
+          <button type="button" class="hb primary" [disabled]="busy" (click)="run('finish')">
+            <app-icon name="flag" [size]="20" [stroke]="2" />{{ t('hostbar.finish') }}
+          </button>
+        } @else {
+          <button type="button" class="hb primary" [disabled]="busy" (click)="run('next')">
+            {{ t('hostbar.next') }}<app-icon name="right" [size]="20" [stroke]="2" />
+          </button>
+        }
+      }
+    }
+  </div>
+</div>

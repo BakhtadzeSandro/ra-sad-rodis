@@ -1,6 +1,7 @@
-import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Backend, Unsubscribe } from './backend';
-import { Current, Player, Session, TimerSettings } from './models';
+import { Clock } from './clock';
+import { Current, Phase, Player, Session, TimerSettings } from './models';
 
 const HEARTBEAT_MS = 30_000;
 
@@ -8,6 +9,7 @@ const HEARTBEAT_MS = 30_000;
 @Injectable()
 export class SessionStore {
   private readonly backend = inject(Backend);
+  private readonly clock = inject(Clock);
 
   readonly state = signal<'loading' | 'notFound' | 'ready'>('loading');
   readonly session = signal<Session | null>(null);
@@ -16,6 +18,20 @@ export class SessionStore {
   readonly uid = computed(() => this.backend.user()?.uid ?? null);
   readonly isHost = computed(() => !!this.uid() && this.session()?.hostUid === this.uid());
   readonly me = computed(() => this.players().find((p) => p.uid === this.uid()) ?? null);
+
+  /** Whole seconds left on the running timer; the full length when it is not running. */
+  readonly remaining = computed(() => {
+    const session = this.session();
+    const seconds = session?.timer.seconds ?? 60;
+    const startedAt = session?.current?.timerStartedAt;
+    if (session?.current?.phase !== 'timer' || startedAt == null) return seconds;
+    const left = Math.ceil((startedAt + seconds * 1000 - this.clock.now()) / 1000);
+    return Math.max(0, Math.min(seconds, left));
+  });
+
+  /** A host action is being written. */
+  readonly busy = computed(() => this.pending() > 0);
+  private readonly pending = signal(0);
 
   private unsubscribe: Unsubscribe[] = [];
 
@@ -29,6 +45,15 @@ export class SessionStore {
     inject(DestroyRef).onDestroy(() => {
       clearInterval(beat);
       this.close();
+    });
+
+    // The host's browser runs the game: when the time is up it shows the answer to everyone.
+    effect(() => {
+      const session = this.session();
+      if (!this.isHost() || session?.status !== 'live' || session.current?.phase !== 'timer')
+        return;
+      if (this.remaining() > 0 || this.busy()) return;
+      untracked(() => void this.reveal().catch((err) => console.error(err)));
     });
 
     effect(() => {
@@ -84,6 +109,85 @@ export class SessionStore {
     await this.backend.updateSession(session.id, (s) =>
       s.status === 'lobby' ? { status: 'live', startedAt: this.backend.now(), current } : null,
     );
+  }
+
+  startTimer() {
+    return this.act(['question'], async () => ({
+      phase: 'timer',
+      timerStartedAt: this.backend.now(),
+    }));
+  }
+
+  /** Shows the answer to everyone — pressed by the host, or automatic when the time is up. */
+  reveal() {
+    return this.act(['question', 'timer'], async (session, cur) => {
+      const a = await this.backend.getAnswer(session.packId, cur.n);
+      if (a?.answerImage) await this.backend.setMedia(session.id, `a${cur.n}`, a.answerImage);
+      const answer: NonNullable<Current['answer']> = {
+        answer: a?.answer ?? '',
+        sources: a?.sources ?? [],
+        hasImage: !!a?.answerImage,
+      };
+      if (a?.accepted) answer.accepted = a.accepted;
+      if (a?.comment) answer.comment = a.comment;
+      if (a?.author) answer.author = a.author;
+      return { phase: 'answer', answer };
+    });
+  }
+
+  next() {
+    return this.act(['answer'], async (session, cur) =>
+      cur.n < session.total ? this.publishQuestion(session, cur.n + 1) : null,
+    );
+  }
+
+  back() {
+    return this.act(['question', 'timer', 'answer'], async (session, cur) =>
+      cur.n > 1 ? this.publishQuestion(session, cur.n - 1) : null,
+    );
+  }
+
+  async finish() {
+    const session = this.session();
+    if (!session) throw new Error('no session');
+    await this.track(() =>
+      this.backend.updateSession(session.id, (s) =>
+        s.status === 'live' && s.current?.phase === 'answer' && s.current.n >= s.total
+          ? { status: 'ended', endedAt: this.backend.now() }
+          : null,
+      ),
+    );
+  }
+
+  /**
+   * One host step. `build` prepares the change from what the host sees now; it is written only
+   * if the game is still on that same question and phase, so a double click can't skip a question.
+   */
+  private async act(
+    phases: Phase[],
+    build: (session: Session, cur: Current) => Promise<Partial<Current> | null>,
+  ) {
+    const session = this.session();
+    const cur = session?.current;
+    if (!session || !cur || session.status !== 'live' || !phases.includes(cur.phase)) return;
+    await this.track(async () => {
+      const change = await build(session, cur);
+      if (!change) return;
+      await this.backend.updateSession(session.id, (s) =>
+        s.status === 'live' && s.current?.n === cur.n && s.current.phase === cur.phase
+          ? { current: { ...s.current, ...change } }
+          : null,
+      );
+    });
+  }
+
+  private async track(work: () => Promise<void>) {
+    this.pending.update((n) => n + 1);
+    try {
+      await work();
+    } finally {
+      this.pending.update((n) => n - 1);
+    }
   }
 
   /** Reads question n from the private pack and prepares what players may see of it. */
