@@ -8,6 +8,9 @@
   @case ('ended') {
     <app-notice [text]="t('join.err.ended')" [action]="t('session.home')" />
   }
+  @case ('end') {
+    <app-end />
+  }
   @case ('join') {
     <app-join-page [code]="cleanCode()" />
   }

@@ -59,7 +59,12 @@ export class HostPage {
   protected readonly expanded = signal<ReadonlySet<number>>(new Set());
   protected readonly name = signal('');
   protected readonly creating = signal(false);
-  protected readonly createFailed = signal(false);
+  protected readonly createError = signal<'pack.createErr' | 'pack.signInErr' | null>(null);
+  /** The host has to sign in with Google before a session can be created. */
+  protected readonly needsSignIn = computed(() => {
+    const user = this.backend.user();
+    return !this.backend.isLocal && (!user || user.anonymous);
+  });
 
   protected readonly skeletonRows = [0, 1, 2, 3, 4];
   protected readonly filters: { id: Filter; key: Key }[] = [
@@ -195,9 +200,16 @@ export class HostPage {
     const pack = this.pack();
     if (!pack || this.creating()) return;
     this.creating.set(true);
-    this.createFailed.set(false);
+    this.createError.set(null);
     try {
-      if (!this.backend.user()) await this.backend.signInHost();
+      try {
+        await this.backend.signInHost();
+      } catch (err) {
+        console.error(err);
+        this.createError.set('pack.signInErr');
+        this.creating.set(false);
+        return;
+      }
       const title = this.name().trim() || pack.title || this.file()?.name || '';
       const packId = await this.backend.savePack(pack, title);
       const session = await this.backend.createSession({
@@ -213,7 +225,7 @@ export class HostPage {
       await this.router.navigate(['/s', session.code]);
     } catch (err) {
       console.error(err);
-      this.createFailed.set(true);
+      this.createError.set('pack.createErr');
       this.creating.set(false);
     }
   }

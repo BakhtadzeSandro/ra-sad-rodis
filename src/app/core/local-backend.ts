@@ -30,7 +30,11 @@ function tabUid(): string {
 @Injectable()
 export class LocalBackend extends Backend {
   readonly isLocal = true;
-  readonly user = signal<User | null | undefined>({ uid: tabUid(), name: null }).asReadonly();
+  readonly user = signal<User | null | undefined>({
+    uid: tabUid(),
+    name: null,
+    anonymous: false,
+  }).asReadonly();
 
   private readonly listeners = new Map<string, Set<() => void>>();
 

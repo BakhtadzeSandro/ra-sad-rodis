@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isPackOwner(packId) {
+      return get(/databases/$(db)/documents/packs/$(packId)).data.ownerUid == request.auth.uid;
+    }
+    function isHost(sid) {
+      return get(/databases/$(db)/documents/sessions/$(sid)).data.hostUid == request.auth.uid;
+    }
+
+    // Packs, with their questions and answers: only the person who uploaded them.
+    match /packs/{packId} {
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow read, update, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      match /questions/{n} { allow read, write: if signedIn() && isPackOwner(packId); }
+      match /answers/{n}   { allow read, write: if signedIn() && isPackOwner(packId); }
+    }
+
+    // Invite codes: look one up if you know it; no listing, no overwriting.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['sessionId'])
+        && isHost(request.resource.data.sessionId);
+    }
+
+    // Sessions: anyone signed in can follow one by id; only its host changes it.
+    match /sessions/{sid} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.hostUid == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+
+      // Images of the current question / revealed answer, written by the host as the game goes.
+      match /media/{id} {
+        allow get: if signedIn();
+        allow list, write: if signedIn() && isHost(sid);
+      }
+
+      // Each player writes only their own entry.
+      match /players/{uid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 24;
+        allow delete: if signedIn() && (request.auth.uid == uid || isHost(sid));
+      }
+    }
+  }
+}

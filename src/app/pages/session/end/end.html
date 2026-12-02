@@ -1,0 +1,69 @@
+@let s = session();
+
+<header>
+  <div class="id">
+    <app-wordmark class="mark" />
+    <span class="sep" aria-hidden="true"></span>
+    <span class="title">{{ s.title }}</span>
+  </div>
+  <app-lang-switch />
+</header>
+
+<div class="segments" aria-hidden="true" [class.tight]="s.total > 24">
+  @for (seg of segments(); track $index) {
+    <span></span>
+  }
+</div>
+
+<main>
+  <div class="head">
+    <p class="label">{{ s.title }}</p>
+    <h1>{{ t('end.title') }}<b>.</b></h1>
+    <p class="thanks">
+      {{ t('end.thanks') }}
+      @if (s.authors) {
+        {{ t('end.authors', { a: s.authors }) }}
+      }
+    </p>
+  </div>
+
+  <dl>
+    <div>
+      <dt>{{ t('end.questions') }}</dt>
+      <dd>
+        <span class="big">{{ s.total }}</span>
+      </dd>
+    </div>
+    <div>
+      <dt>{{ t('end.players') }}</dt>
+      <dd>
+        <span class="big">{{ players() }}</span>
+      </dd>
+    </div>
+    @if (minutes(); as m) {
+      <div>
+        <dt>{{ t('end.duration') }}</dt>
+        <dd>
+          <span class="big">{{ m }}</span><span class="unit">{{ t('end.minutes') }}</span>
+        </dd>
+      </div>
+    }
+  </dl>
+
+  @if (!store.isHost()) {
+    @if (s.nextCode; as next) {
+      <div class="next" role="status">
+        <p>{{ t('end.next') }}</p>
+        <a class="btn btn-primary btn-lg" [routerLink]="['/s', next]">
+          {{ t('end.nextJoin') }}<app-icon name="right" [stroke]="2" />
+        </a>
+      </div>
+    } @else {
+      <p class="close">{{ t('end.close') }}</p>
+    }
+  }
+</main>
+
+@if (store.isHost()) {
+  <app-host-bar class="dock" />
+}

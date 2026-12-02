@@ -13,8 +13,8 @@ Design and data model: `docs/handoff/HANDOFF.md`. Where this plan differs from t
 | 3 | Backend layer + local demo mode | done |
 | 4 | Join, lobby, waiting room | done |
 | 5 | Game screen + host bar + timer | done |
-| 6 | End screen | next |
-| 7 | Firebase: real backend, rules, sign-in | needs you |
+| 6 | End screen | done |
+| 7 | Firebase: real backend, rules, sign-in | code done — rules must be published (see below) |
 | 8 | Presence, error states, QR, polish | |
 | 9 | Deploy | needs you |
 
@@ -125,3 +125,10 @@ Each step ends with something you can open and try.
 
 ## Out of scope
 Chat, answer submission, scoring, pack list, session list, in-app question editing, rounds and breaks.
+
+## Firebase status
+
+- Project `rasadrodis-aabb3`; config in `src/app/core/firebase-config.ts`, backend in `src/app/core/firebase-backend.ts`.
+- Rules live in `firestore.rules`. Publish them in the Firebase console (Firestore → Rules) or with `npx firebase-tools deploy --only firestore:rules`.
+- `node scripts/check-firebase.mjs` checks that sign-in and the rules are live.
+- Demo mode (data stays in the browser): open any page with `?demo=1`; `?demo=0` turns it off.

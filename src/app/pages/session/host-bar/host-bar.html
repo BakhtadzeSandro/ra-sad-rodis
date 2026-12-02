@@ -8,47 +8,59 @@
   </div>
 
   <div class="actions">
-    <button
-      type="button"
-      class="hb back"
-      [disabled]="busy || first()"
-      [attr.aria-label]="t('hostbar.back')"
-      (click)="run('back')"
-    >
-      <app-icon name="left" /><span>{{ t('hostbar.back') }}</span>
-    </button>
+    @if (ended()) {
+      <a class="hb" routerLink="/host"><app-icon name="upload" />{{ t('hostbar.otherPack') }}</a>
+      <button type="button" class="hb primary" [disabled]="busy" (click)="newSession()">
+        {{ t('hostbar.newSession') }}
+        @if (busy) {
+          <span class="spinner" aria-hidden="true"></span>
+        } @else {
+          <app-icon name="right" [size]="20" [stroke]="2" />
+        }
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="hb back"
+        [disabled]="busy || first()"
+        [attr.aria-label]="t('hostbar.back')"
+        (click)="run('back')"
+      >
+        <app-icon name="left" /><span>{{ t('hostbar.back') }}</span>
+      </button>
 
-    @switch (phase()) {
-      @case ('question') {
-        @if (timerOn()) {
-          <button type="button" class="hb primary" [disabled]="busy" (click)="run('startTimer')">
-            <app-icon name="play" />{{ t(minute() ? 'hostbar.startMinute' : 'hostbar.start') }}
+      @switch (phase()) {
+        @case ('question') {
+          @if (timerOn()) {
+            <button type="button" class="hb primary" [disabled]="busy" (click)="run('startTimer')">
+              <app-icon name="play" />{{ t(minute() ? 'hostbar.startMinute' : 'hostbar.start') }}
+            </button>
+          }
+          <button
+            type="button"
+            class="hb"
+            [class.primary]="!timerOn()"
+            [disabled]="busy"
+            (click)="run('reveal')"
+          >
+            <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.reveal') }}
           </button>
         }
-        <button
-          type="button"
-          class="hb"
-          [class.primary]="!timerOn()"
-          [disabled]="busy"
-          (click)="run('reveal')"
-        >
-          <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.reveal') }}
-        </button>
-      }
-      @case ('timer') {
-        <button type="button" class="hb" [disabled]="busy" (click)="run('reveal')">
-          <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.revealNow') }}
-        </button>
-      }
-      @case ('answer') {
-        @if (last()) {
-          <button type="button" class="hb primary" [disabled]="busy" (click)="run('finish')">
-            <app-icon name="flag" [size]="20" [stroke]="2" />{{ t('hostbar.finish') }}
+        @case ('timer') {
+          <button type="button" class="hb" [disabled]="busy" (click)="run('reveal')">
+            <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.revealNow') }}
           </button>
-        } @else {
-          <button type="button" class="hb primary" [disabled]="busy" (click)="run('next')">
-            {{ t('hostbar.next') }}<app-icon name="right" [size]="20" [stroke]="2" />
-          </button>
+        }
+        @case ('answer') {
+          @if (last()) {
+            <button type="button" class="hb primary" [disabled]="busy" (click)="run('finish')">
+              <app-icon name="flag" [size]="20" [stroke]="2" />{{ t('hostbar.finish') }}
+            </button>
+          } @else {
+            <button type="button" class="hb primary" [disabled]="busy" (click)="run('next')">
+              {{ t('hostbar.next') }}<app-icon name="right" [size]="20" [stroke]="2" />
+            </button>
+          }
         }
       }
     }

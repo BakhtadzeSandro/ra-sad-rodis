@@ -64,6 +64,7 @@
   font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
+  text-decoration: none;
   transition: background 0.15s;
 }
 .hb:hover:not(:disabled) {

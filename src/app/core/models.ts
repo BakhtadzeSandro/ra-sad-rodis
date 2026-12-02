@@ -39,6 +39,8 @@ export interface Session {
   total: number;
   handoutCount: number;
   playerCount?: number;
+  /** Code of the follow-up session, when the host starts another game with the same pack. */
+  nextCode?: string;
   /** null until the host starts the game, so nothing leaks into the lobby. */
   current: Current | null;
 }
@@ -53,6 +55,8 @@ export interface Player {
 export interface User {
   uid: string;
   name: string | null;
+  /** A player without an account. Hosts sign in with Google. */
+  anonymous: boolean;
 }
 
 export const NAME_MAX = 24;

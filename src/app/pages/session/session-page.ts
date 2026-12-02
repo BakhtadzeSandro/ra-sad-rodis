@@ -15,16 +15,17 @@ import { Notice } from '../../ui/notice/notice';
 import { Splash } from '../../ui/splash/splash';
 import { JoinPage } from '../join/join-page';
 import { Game } from './game/game';
+import { End } from './end/end';
 import { Lobby } from './lobby/lobby';
 import { Waiting } from './waiting/waiting';
 
-type View = 'loading' | 'notFound' | 'ended' | 'join' | 'lobby' | 'waiting' | 'live';
+type View = 'loading' | 'notFound' | 'ended' | 'end' | 'join' | 'lobby' | 'waiting' | 'live';
 
 /** /s/CODE — one address for the whole game; what it shows depends on who you are and how far the game is. */
 @Component({
   selector: 'app-session-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Game, JoinPage, Lobby, Notice, Splash, Waiting],
+  imports: [End, Game, JoinPage, Lobby, Notice, Splash, Waiting],
   providers: [Clock, SessionStore],
   styleUrl: './session-page.css',
   templateUrl: './session-page.html',
@@ -42,7 +43,7 @@ export class SessionPage {
     const session = this.store.session();
     if (state === 'loading') return 'loading';
     if (state === 'notFound' || !session) return 'notFound';
-    if (session.status === 'ended') return 'ended';
+    if (session.status === 'ended') return this.store.isHost() || this.store.me() ? 'end' : 'ended';
     if (this.store.isHost()) return session.status === 'lobby' ? 'lobby' : 'live';
     if (!this.store.me()) return 'join';
     return session.status === 'lobby' ? 'waiting' : 'live';

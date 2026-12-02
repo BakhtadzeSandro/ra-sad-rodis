@@ -392,10 +392,11 @@
             }
           </button>
         </div>
-        @if (createFailed()) {
-          <p class="create-error" role="alert">
-            <app-icon name="warn" [stroke]="2" />{{ t('pack.createErr') }}
-          </p>
+        @if (createError(); as key) {
+          <p class="create-error" role="alert"><app-icon name="warn" [stroke]="2" />{{ t(key) }}</p>
+        }
+        @if (needsSignIn()) {
+          <p class="small muted">{{ t('pack.signInHint') }}</p>
         }
         @if (counts().warn; as w) {
           <p class="small muted">{{ t('pack.warnLeft', { n: w }) }}</p>

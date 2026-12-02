@@ -157,5 +157,20 @@
   "hostbar.hint.timer": "The answer appears automatically in {n} s",
   "hostbar.hint.answer": "Everyone can see the answer.",
   "hostbar.hint.last": "That was the last question — finish the game.",
-  "hostbar.err": "That didn't work. Check your connection and try again."
+  "hostbar.err": "That didn't work. Check your connection and try again.",
+  "end.title": "Game over",
+  "end.thanks": "Thanks for playing!",
+  "end.authors": "Pack authors: {a}",
+  "end.questions": "Questions",
+  "end.players": "Players",
+  "end.duration": "Duration",
+  "end.minutes": "min",
+  "end.close": "You can close this window.",
+  "end.next": "The host has started a new game.",
+  "end.nextJoin": "Join",
+  "hostbar.hint.ended": "The session is over — every player sees this screen.",
+  "hostbar.otherPack": "Another pack",
+  "hostbar.newSession": "New session",
+  "pack.signInHint": "You'll sign in with Google to create the session — that keeps the pack yours alone.",
+  "pack.signInErr": "Google sign-in didn't complete. Allow the pop-up and try again."
 }

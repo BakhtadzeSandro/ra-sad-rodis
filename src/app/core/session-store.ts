@@ -78,6 +78,8 @@ export class SessionStore {
         this.backend.watchPlayers(id, (p) => this.players.set(p)),
       ];
       this.state.set('ready');
+      // lines this device's clock up with the server's, for the timer; fails harmlessly before joining
+      void this.backend.heartbeat(id).catch(() => {});
     } catch (err) {
       console.error(err);
       this.state.set('notFound');
@@ -153,10 +155,32 @@ export class SessionStore {
     await this.track(() =>
       this.backend.updateSession(session.id, (s) =>
         s.status === 'live' && s.current?.phase === 'answer' && s.current.n >= s.total
-          ? { status: 'ended', endedAt: this.backend.now() }
+          ? { status: 'ended', endedAt: this.backend.now(), playerCount: this.players().length }
           : null,
       ),
     );
+    void this.backend.clearMedia(session.id).catch(() => {});
+  }
+
+  /** A fresh session with the same pack and settings. Returns its code; players get a link to it. */
+  async restart(hostName: string): Promise<string> {
+    const old = this.session();
+    if (!old || old.status !== 'ended') throw new Error('not ended');
+    let code = '';
+    await this.track(async () => {
+      const fresh = await this.backend.createSession({
+        packId: old.packId,
+        title: old.title,
+        ...(old.authors ? { authors: old.authors } : {}),
+        total: old.total,
+        handoutCount: old.handoutCount,
+      });
+      await this.backend.updateSession(fresh.id, () => ({ timer: old.timer }));
+      await this.backend.join(fresh.id, this.me()?.name ?? hostName);
+      await this.backend.updateSession(old.id, () => ({ nextCode: fresh.code }));
+      code = fresh.code;
+    });
+    return code;
   }
 
   /**
