@@ -23,7 +23,7 @@
 
     <form novalidate (submit)="submit($event)">
       <div class="field">
-        <span class="label" id="code-label">{{ t('join.code') }}</span>
+        <span class="label">{{ t('join.code') }}</span>
         <app-code-input
           [label]="t('join.code')"
           [value]="shownCode()"

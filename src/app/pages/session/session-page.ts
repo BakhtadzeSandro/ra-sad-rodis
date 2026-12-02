@@ -46,6 +46,8 @@ export class SessionPage {
     const session = this.store.session();
     if (state === 'loading') return 'loading';
     if (state === 'notFound' || !session) return 'notFound';
+    // who is in the session is not known yet — don't flash the join form at someone already in
+    if (!this.store.isHost() && !this.store.playersLoaded()) return 'loading';
     if (session.status === 'ended') return this.store.isHost() || this.store.me() ? 'end' : 'ended';
     if (this.store.isHost()) return session.status === 'lobby' ? 'lobby' : 'live';
     if (!this.store.me()) return 'join';

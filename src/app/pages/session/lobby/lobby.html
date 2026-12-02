@@ -25,8 +25,9 @@
 
       <div class="block">
         <p class="label">{{ t('join.code') }}</p>
-        <p class="code mono" [attr.aria-label]="s.code">
+        <p class="code mono">
           <span aria-hidden="true">{{ codeParts()[0] }}<i>·</i>{{ codeParts()[1] }}</span>
+          <span class="sr-only">{{ spelled() }}</span>
         </p>
       </div>
 
@@ -77,16 +78,11 @@
           </button>
         </div>
         @if (s.timer.enabled) {
-          <div
-            class="segmented durations"
-            role="radiogroup"
-            [attr.aria-label]="t('lobby.duration')"
-          >
+          <div class="segmented durations" role="group" [attr.aria-label]="t('lobby.duration')">
             @for (d of durations; track d) {
               <button
                 type="button"
-                role="radio"
-                [attr.aria-checked]="s.timer.seconds === d"
+                [attr.aria-pressed]="s.timer.seconds === d"
                 (click)="setSeconds(d)"
               >
                 {{ t('lobby.sec', { n: d }) }}

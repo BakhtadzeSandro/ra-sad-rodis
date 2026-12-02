@@ -95,4 +95,16 @@ describe('LocalBackend', () => {
     expect(await backend.getAnswer(id, 1)).toEqual({ answer: 'a', sources: [] });
     expect(await backend.getQuestion(id, 2)).toBeNull();
   });
+
+  it('stores questions by position, so a numbering gap cannot strand the game', async () => {
+    const item = (n: number) => ({
+      q: { n, text: 'q' + n },
+      a: { answer: 'a' + n, sources: [] },
+      warnings: [],
+    });
+    const id = await backend.savePack({ title: 'T', items: [item(1), item(2), item(4)] }, 'T');
+    expect(await backend.getQuestion(id, 3)).toEqual({ n: 3, text: 'q4' });
+    expect(await backend.getAnswer(id, 3)).toEqual({ answer: 'a4', sources: [] });
+    expect(await backend.getQuestion(id, 4)).toBeNull();
+  });
 });

@@ -8,6 +8,8 @@ service cloud.firestore {
     function isHost(sid) {
       return get(/databases/$(db)/documents/sessions/$(sid)).data.hostUid == request.auth.uid;
     }
+    // Invite codes never use 0, O, 1 or I.
+    function validCode(code) { return code.matches('^[2-9A-HJ-NP-Z]{6}$'); }
 
     // Packs, with their questions and answers: only the person who uploaded them.
     match /packs/{packId} {
@@ -21,15 +23,30 @@ service cloud.firestore {
     match /codes/{code} {
       allow get: if signedIn();
       allow create: if signedIn()
+        && validCode(code)
         && request.resource.data.keys().hasOnly(['sessionId'])
+        && request.resource.data.sessionId is string
         && isHost(request.resource.data.sessionId);
     }
 
     // Sessions: anyone signed in can follow one by id; only its host changes it.
     match /sessions/{sid} {
       allow get: if signedIn();
-      allow create: if signedIn() && request.resource.data.hostUid == request.auth.uid;
-      allow update, delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+      // A new session starts empty, in the lobby, and must belong to a pack its creator owns.
+      allow create: if signedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.status == 'lobby'
+        && request.resource.data.current == null
+        && validCode(request.resource.data.code)
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 200
+        && isPackOwner(request.resource.data.packId);
+      // The host can change the game state but not hand the session to someone else.
+      allow update: if signedIn()
+        && resource.data.hostUid == request.auth.uid
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.code == resource.data.code;
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
 
       // Images of the current question / revealed answer, written by the host as the game goes.
       match /media/{id} {
@@ -37,13 +54,25 @@ service cloud.firestore {
         allow list, write: if signedIn() && isHost(sid);
       }
 
-      // Each player writes only their own entry.
+      // Each player writes only their own entry: a name and two server-stamped times.
       match /players/{uid} {
+        function validPlayer() {
+          return request.resource.data.keys().hasOnly(['name', 'joinedAt', 'lastSeen'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() >= 1
+            && request.resource.data.name.size() <= 24
+            && request.resource.data.lastSeen == request.time;
+        }
         allow read: if signedIn();
-        allow create, update: if signedIn() && request.auth.uid == uid
-          && request.resource.data.name is string
-          && request.resource.data.name.size() >= 1
-          && request.resource.data.name.size() <= 24;
+        // Joining needs a real session that has not ended.
+        allow create: if signedIn() && request.auth.uid == uid
+          && validPlayer()
+          && request.resource.data.joinedAt == request.time
+          && get(/databases/$(db)/documents/sessions/$(sid)).data.status != 'ended';
+        // Heartbeats and renames keep the original join time.
+        allow update: if signedIn() && request.auth.uid == uid
+          && validPlayer()
+          && request.resource.data.joinedAt == resource.data.joinedAt;
         allow delete: if signedIn() && (request.auth.uid == uid || isHost(sid));
       }
     }

@@ -4,6 +4,7 @@ import { Clock } from './clock';
 import { Current, Phase, Player, Session, TimerSettings } from './models';
 
 const HEARTBEAT_MS = 30_000;
+const AUTO_RETRY_MS = 3000;
 /** Two missed heartbeats and a bit: after this long without a sign of life someone counts as away. */
 const AWAY_MS = 75_000;
 
@@ -54,7 +55,16 @@ export class SessionStore {
   readonly busy = computed(() => this.pending() > 0);
   private readonly pending = signal(0);
 
+  /** The automatic reveal at zero did not go through (it keeps retrying). */
+  readonly autoRevealFailed = signal(false);
+  private autoRevealing = false;
+  private readonly autoRetry = signal(0);
+
+  /** false until the first player list has arrived — before that "am I in?" has no answer yet. */
+  readonly playersLoaded = signal(false);
+
   private unsubscribe: Unsubscribe[] = [];
+  private opening = 0;
   private stopPlayers: Unsubscribe = () => {};
 
   constructor() {
@@ -96,14 +106,19 @@ export class SessionStore {
       const host = hostUid();
       if (!id || !uid || !host) return;
       if (!this.narrow()) {
-        this.stopPlayers = this.backend.watchPlayers(id, (p) => this.players.set(p));
+        this.stopPlayers = this.backend.watchPlayers(id, (p) => {
+          this.players.set(p);
+          this.playersLoaded.set(true);
+        });
       } else {
         // wait for both answers before replacing the list, so nobody "leaves" for a moment
         const seen = new Map<string, Player | null>();
         const follow = (who: string) =>
           this.backend.watchPlayer(id, who, (p) => {
             seen.set(who, p);
-            if (seen.size === 2) this.players.set([...seen.values()].filter((x) => !!x));
+            if (seen.size < 2) return;
+            this.players.set([...seen.values()].filter((x) => !!x));
+            this.playersLoaded.set(true);
           });
         const stops = [follow(host), follow(uid)];
         this.stopPlayers = () => stops.forEach((stop) => stop());
@@ -116,8 +131,26 @@ export class SessionStore {
       const session = this.session();
       if (!this.isHost() || session?.status !== 'live' || session.current?.phase !== 'timer')
         return;
-      if (this.remaining() > 0 || this.busy()) return;
-      untracked(() => void this.reveal().catch((err) => console.error(err)));
+      this.autoRetry();
+      if (this.remaining() > 0 || this.busy() || this.autoRevealing) return;
+      this.autoRevealing = true;
+      untracked(() =>
+        this.reveal().then(
+          () => {
+            this.autoRevealing = false;
+            this.autoRevealFailed.set(false);
+          },
+          (err) => {
+            // offline, most likely: say so and try again shortly instead of hammering
+            console.error(err);
+            this.autoRevealFailed.set(true);
+            setTimeout(() => {
+              this.autoRevealing = false;
+              this.autoRetry.update((n) => n + 1);
+            }, AUTO_RETRY_MS);
+          },
+        ),
+      );
     });
 
     effect(() => {
@@ -128,13 +161,17 @@ export class SessionStore {
 
   async open(code: string) {
     this.close();
+    const opening = ++this.opening;
     this.state.set('loading');
     this.session.set(null);
     this.players.set([]);
+    this.playersLoaded.set(false);
     try {
       if (!this.backend.user()) await this.backend.signIn();
       const id = await this.backend.findSession(code);
       const first = id ? await this.backend.getSession(id) : null;
+      // the address changed while we were loading: a newer open() has taken over
+      if (opening !== this.opening) return;
       if (!id || !first) return this.state.set('notFound');
       this.session.set(first);
       this.unsubscribe = [this.backend.watchSession(id, (s) => this.session.set(s))];
@@ -143,7 +180,7 @@ export class SessionStore {
       void this.backend.heartbeat(id).catch(() => {});
     } catch (err) {
       console.error(err);
-      this.state.set('notFound');
+      if (opening === this.opening) this.state.set('notFound');
     }
   }
 
@@ -263,6 +300,14 @@ export class SessionStore {
           ? { current: { ...s.current, ...change } }
           : null,
       );
+      // The write is confirmed a moment before the new state reaches this screen. Stay busy until
+      // it does, so the buttons never show the previous step as clickable.
+      const moved = () => {
+        const now = this.session()?.current;
+        return !now || now.n !== cur.n || now.phase !== cur.phase;
+      };
+      for (let waited = 0; !moved() && waited < 2000; waited += 40)
+        await new Promise((resolve) => setTimeout(resolve, 40));
     });
   }
 

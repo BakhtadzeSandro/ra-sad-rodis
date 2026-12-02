@@ -3,7 +3,13 @@
 <div class="in">
   <div class="info">
     <span class="pill">{{ t('host.name') }}</span>
-    <span class="hint" [class.failed]="failed()" role="status">{{ hint() }}</span>
+    <!-- the countdown would be announced every second, so it is not a live region while running -->
+    <span
+      class="hint"
+      [class.failed]="failed() || store.autoRevealFailed()"
+      [attr.role]="phase() === 'timer' && !failed() ? null : 'status'"
+      >{{ hint() }}</span
+    >
     <span class="only">{{ t('hostbar.only') }}</span>
   </div>
 

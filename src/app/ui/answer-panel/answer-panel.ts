@@ -22,8 +22,8 @@ export class AnswerPanel {
   protected readonly size = computed(() => {
     const text = this.answer().answer;
     const longest = Math.max(0, ...text.split(/\s+/).map((w) => w.length));
-    if (text.length <= 24 && longest <= 8) return 'xl';
-    return text.length <= 48 && longest <= 14 ? 'lg' : 'md';
+    if (text.length <= 24 && longest <= 6) return 'xl';
+    return text.length <= 48 && longest <= 11 ? 'lg' : 'md';
   });
 
   protected readonly isUrl = (s: string) => URL_RE.test(s);

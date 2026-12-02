@@ -19,7 +19,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { Backend, NewSession, Unsubscribe } from './backend';
+import { Backend, NewSession } from './backend';
 import { firebaseConfig } from './firebase-config';
 import { Player, Session, User } from './models';
 import { ParsedAnswer, ParsedPack, ParsedQuestion } from './parse-pack';
@@ -101,14 +101,15 @@ export class FirebaseBackend extends Backend {
       bytes = 0;
       docs = 0;
     };
-    for (const { q, a } of pack.items) {
+    // stored by position (1, 2, 3…), whatever numbers the file used
+    for (const [i, { q, a }] of pack.items.entries()) {
       for (const [kind, data] of [
-        ['questions', q],
+        ['questions', { ...q, n: i + 1 }],
         ['answers', a],
       ] as const) {
         const size = JSON.stringify(data).length;
         if (docs && (bytes + size > BATCH_BYTES || docs >= BATCH_DOCS)) await flush();
-        batch.set(doc(ref, kind, String(q.n)), data);
+        batch.set(doc(ref, kind, String(i + 1)), data);
         bytes += size;
         docs++;
       }

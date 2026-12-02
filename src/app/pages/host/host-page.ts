@@ -65,6 +65,7 @@ export class HostPage {
   /** How the host appears in the player list; shared with the join form's saved name. */
   protected readonly hostName = signal(localStorage.getItem(NAME_KEY) ?? '');
   protected readonly nameMax = NAME_MAX;
+  private saved?: { pack: ParsedPack; title: string; id: string };
   protected readonly skeletonRows = [0, 1, 2, 3, 4];
   protected readonly filters: { id: Filter; key: Key }[] = [
     { id: 'all', key: 'filter.all' },
@@ -203,7 +204,10 @@ export class HostPage {
     try {
       await this.backend.signIn();
       const title = this.name().trim() || pack.title || this.file()?.name || '';
-      const packId = await this.backend.savePack(pack, title);
+      // a retry after a failed attempt reuses the upload instead of storing the pack twice
+      if (this.saved?.pack !== pack || this.saved.title !== title)
+        this.saved = { pack, title, id: await this.backend.savePack(pack, title) };
+      const packId = this.saved.id;
       const session = await this.backend.createSession({
         packId,
         title,
@@ -212,8 +216,9 @@ export class HostPage {
         handoutCount: this.counts().handout,
       });
       // the host plays too, so they are in the player list from the start
-      const hostName = this.hostName().trim().slice(0, NAME_MAX) || this.t('host.name');
-      localStorage.setItem(NAME_KEY, hostName);
+      const typed = this.hostName().trim().slice(0, NAME_MAX);
+      if (typed) localStorage.setItem(NAME_KEY, typed);
+      const hostName = typed || this.t('host.name');
       await this.backend.join(session.id, hostName);
       await this.router.navigate(['/s', session.code]);
     } catch (err) {

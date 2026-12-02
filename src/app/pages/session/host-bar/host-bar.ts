@@ -33,7 +33,7 @@ export class HostBar {
   protected readonly last = computed(() => this.current().n >= this.session().total);
 
   protected readonly hint = computed(() => {
-    if (this.failed()) return this.t('hostbar.err');
+    if (this.failed() || this.store.autoRevealFailed()) return this.t('hostbar.err');
     if (this.ended()) return this.t('hostbar.hint.ended');
     switch (this.phase()) {
       case 'question':

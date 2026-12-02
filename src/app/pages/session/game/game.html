@@ -61,6 +61,9 @@
             [remaining]="remaining()"
           >
             <span class="digits" aria-hidden="true">{{ remaining() }}</span>
+            @if (running()) {
+              <span class="sr-only" role="timer">{{ t('timer.left', { n: remaining() }) }}</span>
+            }
             <span class="caption">{{ caption() }}</span>
           </app-minute-ring>
           <p class="auto"><span aria-hidden="true"></span>{{ t('game.autoNote') }}</p>

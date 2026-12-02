@@ -280,7 +280,7 @@ Rules, derived from `fixtures/sample-pack.docx`:
    - Reader notes go to `readerNote` and are not shown: bracketed paragraphs starting with `[გაფრთხილება` and paragraphs starting with `მითითება წამკითხველ`.
    - `ტრიპლეტი` questions have sub-lines `ა.` `ბ.` `გ.` — keep the line breaks.
    - Lines like `ყურადღება, შეკითხვაში ცვლილებაა.` (attention, the question was changed) stay in the text.
-   - Inline brackets inside a sentence (pronunciation hints like `Ghost Watch-ის [გოუსთ ვოჩის]`) stay in the text.
+   - Inline brackets inside a sentence (pronunciation hints like `Example-ის [იგზამფლის]`) stay in the text.
 5. **Images:** an image before `პასუხი:` → `handoutImage`. An image after `პასუხი:` → `answerImage`, shown with the answer. The sample has one of each (Q9 handout, Q24 answer).
 6. **Warnings** for the review page: no answer, a gap in numbering, empty body with no handout, oversized image.
 

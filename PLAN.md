@@ -133,3 +133,7 @@ Chat, answer submission, scoring, pack list, session list, in-app question editi
 - `node scripts/check-firebase.mjs` checks that sign-in and the rules are live.
 - Demo mode (data stays in the browser): open any page with `?demo=1`; `?demo=0` turns it off.
 - Deploy: `npx ng build` then `npx firebase-tools deploy --only hosting,firestore:rules`.
+
+## Audit (after step 9)
+
+A full pass over features, layout (320–2560 px, KA/EN), security rules and leftovers. Fixed: questions are stored by position so a numbering gap cannot strand a game; the parser can no longer put an answer into the published question (soft line breaks, a picture in the answer paragraph, an unclosed handout bracket); images that cannot be read or stored are dropped with a warning; tighter Firestore rules; automatic reveal retries politely and reports failure; no join-form flash on reload; narrow-phone overflows; accessibility of the timer, code and host bar. Added: README, favicon, app icons, link preview, web manifest, caching and security headers.

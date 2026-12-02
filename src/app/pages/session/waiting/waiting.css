@@ -188,3 +188,16 @@ h1 {
     background: var(--panel);
   }
 }
+
+@media (max-width: 360px) {
+  header {
+    padding-left: 14px;
+    gap: 6px;
+  }
+  .mark {
+    font-size: 15px;
+  }
+  .leave {
+    padding: 0 8px;
+  }
+}

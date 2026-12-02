@@ -62,7 +62,7 @@
   "warn.noAnswer": "No answer found",
   "warn.noAnswer.help": "We couldn't find “პასუხი:” in the file. Fix it in Word — “პასუხი:” must start a new line — and upload again.",
   "warn.gap": "Number skipped",
-  "warn.gap.help": "A number is missing before this question. Check the numbering in Word and upload again.",
+  "warn.gap.help": "A number is missing before this question. In the game, questions are numbered in order. If a question really is missing, fix it in Word and upload again.",
   "warn.empty": "Question is empty",
   "warn.empty.help": "We couldn't find any question text under this number. Check it in Word and upload again.",
   "warn.bigImage": "Image is too large",
@@ -174,5 +174,7 @@
   "lobby.away": "away",
   "status.offline": "No internet connection. Everything will catch up by itself once it is back.",
   "status.hostAway": "The host is away. The game continues when they are back.",
-  "pack.browserHint": "You run the game from this browser — no account needed. Don't clear your browser data or use an incognito window until the game is over."
+  "pack.browserHint": "You run the game from this browser — no account needed. Don't clear your browser data or use an incognito window until the game is over.",
+  "warn.badImage": "Image couldn't be used",
+  "warn.badImage.help": "The image couldn't be read or is too large, so it won't be shown. Insert it in Word as a regular PNG or JPG picture and upload again."
 }

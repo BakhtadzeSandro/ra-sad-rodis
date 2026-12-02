@@ -1,6 +1,6 @@
 @let a = answer();
 
-<p id="ans" class="cap">{{ t('field.answer') }}</p>
+<p class="cap">{{ t('field.answer') }}</p>
 @if (a.answer) {
   <p class="answer" [class]="size()">{{ a.answer }}</p>
 } @else {

@@ -75,7 +75,7 @@
             type="button"
             class="btn"
             [class.btn-primary]="!file()"
-            [disabled]="!!reading()"
+            [disabled]="!!reading() || creating()"
             (click)="browse()"
           >
             <app-icon name="upload" />{{ file() ? t('drop.other') : t('drop.choose') }}

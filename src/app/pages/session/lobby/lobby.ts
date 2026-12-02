@@ -43,6 +43,8 @@ export class Lobby {
   protected readonly startFailed = signal(false);
   /** uid of the player who just arrived, highlighted for a few seconds. */
   protected readonly fresh = signal<string | null>(null);
+  /** The code letter by letter, so a screen reader spells it instead of guessing a word. */
+  protected readonly spelled = computed(() => [...(this.store.session()?.code ?? '')].join(' '));
 
   private known: Set<string> | null = null;
   private freshTimer?: ReturnType<typeof setTimeout>;

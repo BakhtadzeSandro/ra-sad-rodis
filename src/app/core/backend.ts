@@ -14,7 +14,7 @@ export interface NewSession {
 
 /**
  * Everything the app stores, behind one interface.
- * LocalBackend keeps it in this browser (demo mode); the Firebase one arrives with the real project.
+ * FirebaseBackend is the real one; LocalBackend keeps everything in this browser (demo mode).
  */
 export abstract class Backend {
   /** true when data never leaves this browser. */

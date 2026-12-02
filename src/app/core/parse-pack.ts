@@ -22,7 +22,7 @@ export interface ParsedAnswer {
   answerImage?: string;
 }
 
-export type Warning = 'noAnswer' | 'gap' | 'empty' | 'bigImage';
+export type Warning = 'noAnswer' | 'gap' | 'empty' | 'bigImage' | 'badImage';
 
 export interface ParsedItem {
   q: ParsedQuestion;
@@ -51,6 +51,8 @@ const FIELD_OF: Record<string, Field> = {
   ავტორი: 'author',
 };
 const HANDOUT_RE = /^(\[)?\s*დასარიგებელი მასალა\s*:?\s*/;
+/** A bracket closes at `]`, with or without a full stop after it. */
+const BRACKET_END = /\]\.?$/;
 const AUTHORS_RE = /^ავტორ(ებ)?ი\s*:\s*/;
 
 interface Builder {
@@ -108,19 +110,19 @@ function questionStart(text: string, last: number, cur: Builder | null) {
 function closeBracket(b: Builder) {
   const { kind, lines } = b.bracket!;
   b.bracket = null;
-  const inner = lines.join('\n').replace(/^\[/, '').replace(/\]$/, '').trim();
+  const inner = lines.join('\n').replace(/^\[/, '').replace(BRACKET_END, '').trim();
   if (inner) (kind === 'handout' ? b.handout : b.note).push(inner);
 }
 
 function openBracket(b: Builder, kind: 'handout' | 'note', first: string) {
   b.bracket = { kind, lines: first ? [first] : [] };
-  if (first.endsWith(']')) closeBracket(b);
+  if (BRACKET_END.test(first)) closeBracket(b);
 }
 
 function feedBody(b: Builder, text: string) {
   if (b.bracket) {
     b.bracket.lines.push(text);
-    if (text.endsWith(']')) closeBracket(b);
+    if (BRACKET_END.test(text)) closeBracket(b);
     return;
   }
   if (text.startsWith('მითითება წამკითხველ')) {
@@ -139,7 +141,7 @@ function feedBody(b: Builder, text: string) {
   if (text.startsWith('[')) {
     const kind = b.expectHandout
       ? 'handout'
-      : text.startsWith('[გაფრთხილება') || text.endsWith(']')
+      : text.startsWith('[გაფრთხილება') || BRACKET_END.test(text)
         ? 'note'
         : null;
     if (kind) {
@@ -153,23 +155,32 @@ function feedBody(b: Builder, text: string) {
 }
 
 function feed(b: Builder, text: string, images: string[]) {
+  if (text) {
+    let f = FIELD_RE.exec(text);
+    // "პასუხი:" always ends the question, even inside a handout bracket that was never closed —
+    // otherwise the answer would be published as part of the handout.
+    if (b.bracket) {
+      if (f && FIELD_OF[f[1]] === 'answer') closeBracket(b);
+      else f = null;
+    }
+    if (f) {
+      b.field = FIELD_OF[f[1]];
+      const rest = text.slice(f[0].length).trim();
+      if (rest) b.fields[b.field].push(rest);
+    } else if (b.field) {
+      b.fields[b.field].push(text);
+    } else {
+      feedBody(b, text);
+    }
+  }
+  // Images come after the text of their paragraph has been read: a picture in the same paragraph
+  // as "პასუხი: …" belongs to the answer, not to the question.
   for (const img of images) {
     if (b.field) b.answerImage ??= img;
     else {
       b.handoutImage ??= img;
       b.expectHandout = false;
     }
-  }
-  if (!text) return;
-  const f = b.bracket ? null : FIELD_RE.exec(text);
-  if (f) {
-    b.field = FIELD_OF[f[1]];
-    const rest = text.slice(f[0].length).trim();
-    if (rest) b.fields[b.field].push(rest);
-  } else if (b.field) {
-    b.fields[b.field].push(text);
-  } else {
-    feedBody(b, text);
   }
 }
 
@@ -210,18 +221,24 @@ export function parsePack(paras: Para[]): ParsedPack {
   let last = 0;
 
   for (const p of paras) {
-    const text = clean(p.text);
-    const start = questionStart(text, last, cur);
-    if (start) {
-      if (cur) items.push(finish(cur));
-      cur = newBuilder(start.n, start.n !== last + 1);
-      last = start.n;
-      feed(cur, start.rest, p.images);
-    } else if (cur) {
-      feed(cur, text, p.images);
-    } else if (text) {
-      header.push(text);
-    }
+    // A soft line break (Shift+Enter) is treated like a new paragraph, so a field label that
+    // follows one is still recognised.
+    const lines = clean(p.text).split('\n').filter(Boolean);
+    if (!lines.length) lines.push('');
+    lines.forEach((text, i) => {
+      const images = i === lines.length - 1 ? p.images : [];
+      const start = questionStart(text, last, cur);
+      if (start) {
+        if (cur) items.push(finish(cur));
+        cur = newBuilder(start.n, start.n !== last + 1);
+        last = start.n;
+        feed(cur, start.rest, images);
+      } else if (cur) {
+        feed(cur, text, images);
+      } else if (text) {
+        header.push(text);
+      }
+    });
   }
   if (cur) items.push(finish(cur));
 

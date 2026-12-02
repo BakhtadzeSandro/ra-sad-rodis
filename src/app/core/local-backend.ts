@@ -52,10 +52,11 @@ export class LocalBackend extends Backend {
   async savePack(pack: ParsedPack, title: string) {
     const id = randomId();
     this.write(`pack:${id}`, { ownerUid: this.uid, title, createdAt: Date.now() });
-    for (const { q, a } of pack.items) {
-      this.write(`q:${id}:${q.n}`, q);
-      this.write(`a:${id}:${q.n}`, a);
-    }
+    // stored by position (1, 2, 3…), whatever numbers the file used
+    pack.items.forEach(({ q, a }, i) => {
+      this.write(`q:${id}:${i + 1}`, { ...q, n: i + 1 });
+      this.write(`a:${id}:${i + 1}`, a);
+    });
     return id;
   }
 
