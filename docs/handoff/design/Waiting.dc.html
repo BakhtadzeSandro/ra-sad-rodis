@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<title>მოლოდინი — ტელეფონი</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wdth,wght@62.5..100,100..900&amp;family=Noto+Sans:wdth,wght@62.5..100,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131211}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+:focus-visible{outline:2px solid #F2B33D;outline-offset:2px}
+@keyframes rsrChase{0%{background:#F2B33D}15%{background:#2C2A26}100%{background:#2C2A26}}
+@media (prefers-reduced-motion: reduce){.rsr-chase{animation:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #131211; color: #F1ECE3; font-family: 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.5;">
+
+<header style="padding: 10px 10px 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+<span style="font-size: 18px; font-weight: 800; font-stretch: 70%; line-height: 1;">რა<span style="color: #F2B33D;">?</span> სად<span style="color: #F2B33D;">?</span> როდის<span style="color: #F2B33D;">?</span></span>
+<a href="Join.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: #A39C90; text-decoration: none; font-size: 15px;">გასვლა</a>
+</header>
+
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 4px 24px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center;">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #A39C90;">ტური 3 — დეკემბერი</p>
+
+<div style="position: relative; width: 232px; height: 232px; flex: none;">
+<sc-for list="{{ticks}}" as="k" hint-placeholder-count="60">
+<span class="rsr-chase" aria-hidden="true" style="position: absolute; left: 50%; top: 0; width: 3px; height: {{k.h}}px; margin-left: -1.5px; border-radius: 2px; transform-origin: 1.5px 116px; transform: rotate({{k.deg}}deg); background: #2C2A26; animation: rsrChase 3s linear infinite; animation-delay: {{k.delay}}s;"></span>
+</sc-for>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+<span style="font-size: 72px; line-height: 0.8; font-weight: 900; font-stretch: 62.5%;">12</span>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #A39C90;">კითხვა</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+<h1 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 800; font-stretch: 70%;">ელოდები წამყვანს</h1>
+<p style="margin: 0; font-size: 16px; color: #A39C90; max-width: 30ch; text-wrap: pretty;">თამაში დაიწყება, როცა წამყვანი „დაწყებას“ დააჭერს. ეკრანი თავისით შეიცვლება.</p>
+</div>
+
+<ul aria-label="თამაშის წესები" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;">
+<li style="display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #34312C; font-size: 13px; color: #D8D1C5;"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="fill: none; stroke: #F2B33D; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2"></path><path d="M9.5 2.5h5"></path></svg>60 წამი</li>
+<li style="display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #34312C; font-size: 13px; color: #D8D1C5;">პასუხი ავტომატურად</li>
+</ul>
+</main>
+
+<section aria-labelledby="wp" style="flex: none; padding: 18px 20px 28px; border-top: 1px solid #2C2A26; background: #1B1A18; display: flex; flex-direction: column; gap: 14px;">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px;">
+<h2 id="wp" style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #A39C90;">მოთამაშეები</h2>
+<p style="margin: 0; display: flex; align-items: baseline; gap: 8px;"><span style="font-size: 30px; line-height: 0.8; font-weight: 800; font-stretch: 62.5%;">14</span><span style="font-size: 13px; color: #A39C90;">შემოსულია</span></p>
+</div>
+<div aria-hidden="true" style="display: flex; align-items: center;">
+<span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B1A18; background: #F2B33D; color: #131211; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;">ნ</span>
+<span style="margin-left: -8px; width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B1A18; background: #34312C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">გ</span>
+<span style="margin-left: -8px; width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B1A18; background: #34312C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">ა</span>
+<span style="margin-left: -8px; width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B1A18; background: #34312C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">ლ</span>
+<span style="margin-left: -8px; width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B1A18; background: #34312C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">მ</span>
+<span style="margin-left: -8px; width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B1A18; background: #34312C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">დ</span>
+<span style="margin-left: -8px; width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B1A18; background: #34312C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">თ</span>
+<span style="margin-left: 8px; height: 28px; padding: 0 10px; border-radius: 999px; background: #23211E; display: inline-flex; align-items: center; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #A39C90;">+7</span>
+</div>
+<p style="margin: 0; font-size: 15px; color: #A39C90;">შემოხვედი როგორც <strong style="color: #F1ECE3; font-weight: 600;">ნინო</strong></p>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ticks = [];
+    for (let i = 0; i < 60; i++) {
+      ticks.push({ deg: i * 6, h: i >= 50 ? 20 : 12, delay: (i * 0.05 - 3).toFixed(2) });
+    }
+    return { ticks: ticks };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<title>თამაში დასრულდა</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wdth,wght@62.5..100,100..900&amp;family=Noto+Sans:wdth,wght@62.5..100,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131211}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+:focus-visible{outline:2px solid #F2B33D;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #131211; color: #F1ECE3; font-family: 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.5;">
+
+<header style="padding: 18px 40px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;">
+<div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+<span style="font-size: 22px; font-weight: 800; font-stretch: 70%; line-height: 1;">რა<span style="color: #F2B33D;">?</span> სად<span style="color: #F2B33D;">?</span> როდის<span style="color: #F2B33D;">?</span></span>
+<span aria-hidden="true" style="width: 1px; height: 22px; background: #34312C;"></span>
+<span style="font-size: 15px; color: #A39C90;">ტური 3 — დეკემბერი</span>
+</div>
+<p style="margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 15px; color: #A39C90;">კითხვა <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; color: #F1ECE3;">12 / 12</span></p>
+</header>
+
+<div aria-hidden="true" style="padding: 0 40px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px;">
+<sc-for list="{{segs}}" as="g" hint-placeholder-count="12">
+<span style="height: 4px; border-radius: 2px; background: #F2B33D;"></span>
+</sc-for>
+</div>
+
+<main style="flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 64px 40px 64px; display: flex; flex-direction: column; justify-content: center; gap: 48px;">
+<div style="display: flex; flex-direction: column; gap: 18px;">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #A39C90;">ტური 3 — დეკემბერი</p>
+<h1 style="margin: 0; font-size: clamp(64px, 11vw, 168px); line-height: 0.86; font-weight: 900; font-stretch: 62.5%; letter-spacing: -0.01em;">თამაში დასრულდა<span style="color: #F2B33D;">.</span></h1>
+<p style="margin: 0; font-size: 20px; color: #A39C90; max-width: 40em; text-wrap: pretty;">მადლობა თამაშისთვის! პაკეტის ავტორები: [ავტორები ფაილის თავიდან]</p>
+</div>
+
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); border-top: 1px solid #2C2A26; border-bottom: 1px solid #2C2A26;">
+<div style="padding: 24px 24px 24px 0; display: flex; flex-direction: column; gap: 10px;">
+<dt style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #A39C90;">კითხვა</dt>
+<dd style="margin: 0; font-size: 80px; line-height: 0.8; font-weight: 900; font-stretch: 62.5%;">12</dd>
+</div>
+<div style="padding: 24px 24px 24px 0; display: flex; flex-direction: column; gap: 10px;">
+<dt style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #A39C90;">მოთამაშე</dt>
+<dd style="margin: 0; font-size: 80px; line-height: 0.8; font-weight: 900; font-stretch: 62.5%;">14</dd>
+</div>
+<div style="padding: 24px 24px 24px 0; display: flex; flex-direction: column; gap: 10px;">
+<dt style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #A39C90;">ხანგრძლივობა</dt>
+<dd style="margin: 0; display: flex; align-items: baseline; gap: 8px;"><span style="font-size: 80px; line-height: 0.8; font-weight: 900; font-stretch: 62.5%;">72</span><span style="font-size: 18px; color: #A39C90;">წუთი</span></dd>
+</div>
+</dl>
+
+<sc-if value="{{notHost}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 16px; color: #A39C90;">ეს ფანჯარა შეგიძლია დახურო.</p>
+</sc-if>
+</main>
+
+<sc-if value="{{isHost}}" hint-placeholder-val="{{ true }}">
+<div role="region" aria-label="წამყვანის მართვა" style="position: sticky; bottom: 0; border-top: 1px solid #34312C; background: #1B1A18;">
+<div style="max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 14px 40px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;">
+<div style="display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; min-width: 0;">
+<span style="display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #F2B33D; color: #F2B33D; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">წამყვანი</span>
+<span style="font-size: 15px; color: #F1ECE3;">სესია დასრულდა — ყველა მოთამაშე ამ ეკრანს ხედავს.</span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+<a href="Main.dc.html" style="height: 52px; padding: 0 20px; border-radius: 12px; border: 1px solid #4A463F; color: #F1ECE3; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; text-decoration: none; box-sizing: border-box;"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M5 20h14"></path></svg>სხვა პაკეტი</a>
+<a href="Lobby.dc.html" style="height: 52px; padding: 0 22px; border-radius: 12px; background: #F2B33D; color: #131211; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; text-decoration: none;">ახალი სესია<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></a>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"isHost":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const isHost = this.props.isHost ?? true;
+    const segs = [];
+    for (let i = 0; i < 12; i++) segs.push({ i: i });
+    return { isHost: isHost, notHost: !isHost, segs: segs };
+  }
+}
+</script>
+</body>
+</html>

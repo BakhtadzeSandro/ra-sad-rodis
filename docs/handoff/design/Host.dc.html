@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<title>წამყვანის ეკრანი</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wdth,wght@62.5..100,100..900&amp;family=Noto+Sans:wdth,wght@62.5..100,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131211}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+button{font-family:inherit;cursor:pointer}
+button:disabled{opacity:.38;cursor:default}
+:focus-visible{outline:2px solid #F2B33D;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #131211; color: #F1ECE3; font-family: 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.5;">
+
+<header style="padding: 18px 40px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;">
+<div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+<span style="font-size: 22px; font-weight: 800; font-stretch: 70%; line-height: 1;">რა<span style="color: #F2B33D;">?</span> სად<span style="color: #F2B33D;">?</span> როდის<span style="color: #F2B33D;">?</span></span>
+<span aria-hidden="true" style="width: 1px; height: 22px; background: #34312C;"></span>
+<span style="font-size: 15px; color: #A39C90;">ტური 3 — დეკემბერი</span>
+</div>
+<p style="margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 15px; color: #A39C90;">კითხვა <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; color: #F1ECE3;">{{pos}}</span></p>
+</header>
+
+<div aria-hidden="true" style="padding: 0 40px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px;">
+<sc-for list="{{segs}}" as="g" hint-placeholder-count="12">
+<span style="height: 4px; border-radius: 2px; background: {{g.color}};"></span>
+</sc-for>
+</div>
+
+<main style="flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 44px 40px 48px; display: flex; flex-wrap: wrap; gap: 40px 64px; align-items: flex-start;">
+
+<section aria-labelledby="qn" style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 28px;">
+<h1 id="qn" style="margin: 0; display: flex; align-items: flex-end; gap: 18px; line-height: 1;"><span style="font-size: 200px; line-height: 0.76; font-weight: 900; font-stretch: 62.5%; color: #F2B33D;">{{num}}</span><span style="padding-bottom: 6px; font-size: 15px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #A39C90;">კითხვა</span></h1>
+<p style="margin: 0; font-size: 34px; line-height: 1.45; text-wrap: pretty; max-width: 30em;">{{q.text}}</p>
+<sc-if value="{{isTextHandout}}" hint-placeholder-val="{{ true }}">
+<figure style="margin: 0; align-self: flex-start; background: #F4F1EA; color: #191816; border-radius: 4px; padding: 22px 36px 30px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.9);">
+<figcaption style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6B655B;">დასარიგებელი მასალა</figcaption>
+<p style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; line-height: 1;">
+<sc-for list="{{tokens}}" as="t" hint-placeholder-count="9">
+<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 72px; box-sizing: border-box; padding: 0 {{t.pad}}px; border: 2px dashed {{t.bc}}; border-radius: 6px; color: {{t.fg}}; font-size: {{t.fs}}px; font-weight: {{t.fw}};">{{t.ch}}</span>
+</sc-for>
+</p>
+</figure>
+</sc-if>
+<sc-if value="{{isImageHandout}}" hint-placeholder-val="{{ false }}">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; max-width: 560px;">
+<figcaption style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #A39C90;">დასარიგებელი მასალა</figcaption>
+<div role="img" aria-label="დასარიგებელი სურათი" style="height: 300px; border-radius: 8px; background: #23211E; border: 1px dashed #4A463F; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #A39C90;"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="M21 16l-5-5-8 8"></path></svg><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px;">{{q.file}}</span></div>
+</figure>
+</sc-if>
+</section>
+
+<aside aria-label="დრო და პასუხი" style="flex: 1 1 380px; min-width: 0; display: {{asideDisplay}}; flex-direction: column; align-items: center; gap: 24px;">
+<sc-if value="{{showRing}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; width: 360px; height: 360px; flex: none;">
+<sc-for list="{{ticks}}" as="k" hint-placeholder-count="60">
+<span aria-hidden="true" style="position: absolute; left: 50%; top: 0; width: 4px; height: {{k.h}}px; margin-left: -2px; border-radius: 2px; transform-origin: 2px 180px; transform: rotate({{k.deg}}deg); background: {{k.color}}; transition: background 0.25s;"></span>
+</sc-for>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 120px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: {{digitColor}};">{{digits}}</span>
+<span style="font-size: 17px; color: #A39C90;">{{caption}}</span>
+</div>
+</div>
+<p style="margin: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #A39C90;"><span aria-hidden="true" style="width: 4px; height: 16px; border-radius: 2px; background: #F2B33D;"></span>დროის ამოწურვისას პასუხი თავად გამოჩნდება</p>
+</sc-if>
+<sc-if value="{{isA}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="ans" style="width: 100%; box-sizing: border-box; background: #F2B33D; color: #131211; border-radius: 20px; padding: 30px 32px 28px; display: flex; flex-direction: column; gap: 14px;">
+<p id="ans" style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #5A4210;">პასუხი</p>
+<p style="margin: 0; font-size: {{ansSize}}px; line-height: 1.02; font-weight: 900; font-stretch: 68%;">{{q.answer}}</p>
+<sc-if value="{{hasAccepted}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 17px;"><span style="font-weight: 700;">ჩათვლა:</span> {{q.accepted}}</p>
+</sc-if>
+<p style="margin: 6px 0 0; font-size: 19px; line-height: 1.55; text-wrap: pretty;">{{q.comment}}</p>
+<p style="margin: 4px 0 0; padding-top: 14px; border-top: 1px solid rgba(19, 18, 17, 0.22); font-size: 15px; color: #3B2C0B;">წყარო: {{q.source}}</p>
+</section>
+</sc-if>
+</aside>
+
+</main>
+
+<div role="region" aria-label="წამყვანის მართვა" style="position: sticky; bottom: 0; border-top: 1px solid #34312C; background: #1B1A18;">
+<div style="max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 14px 40px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;">
+<div style="display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; min-width: 0;">
+<span style="display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #F2B33D; color: #F2B33D; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">წამყვანი</span>
+<span style="font-size: 15px; color: #F1ECE3;">{{dockHint}}</span>
+<span style="font-size: 13px; color: #8E887D;">ეს ზოლი მხოლოდ შენ გიჩანს</span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+<button type="button" onClick="{{prev}}" disabled="{{prevDisabled}}" style="height: 52px; padding: 0 16px; border-radius: 12px; border: 1px solid #34312C; background: transparent; color: #F1ECE3; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px;"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M19 12H5"></path><path d="M11 6l-6 6 6 6"></path></svg>წინა</button>
+<sc-if value="{{showStart}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{start}}" style="height: 52px; padding: 0 22px; border-radius: 12px; border: 0; background: #F2B33D; color: #131211; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px;"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" style="fill: currentColor; stroke: none;"><path d="M8 5.5v13l11-6.5z"></path></svg>წუთის დაწყება</button>
+</sc-if>
+<sc-if value="{{showReveal}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{reveal}}" style="height: 52px; padding: 0 22px; border-radius: 12px; border: 1px solid {{revBorder}}; background: {{revBg}}; color: {{revFg}}; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>{{revealLabel}}</button>
+</sc-if>
+<sc-if value="{{showNext}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{next}}" style="height: 52px; padding: 0 22px; border-radius: 12px; border: 0; background: #F2B33D; color: #131211; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px;">შემდეგი კითხვა<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></button>
+</sc-if>
+<sc-if value="{{showFinish}}" hint-placeholder-val="{{ false }}">
+<a href="End.dc.html" style="height: 52px; padding: 0 22px; border-radius: 12px; background: #F2B33D; color: #131211; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; text-decoration: none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 21V4"></path><path d="M5 4h12l-2 4 2 4H5"></path></svg>თამაშის დასრულება</a>
+</sc-if>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"timerOn":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  state = { idx: 3, phase: 'timer', left: 37 };
+
+  componentDidMount() {
+    this._timer = setInterval(() => {
+      const on = this.props.timerOn ?? true;
+      const s = this.state;
+      if (!on || s.phase !== 'timer') return;
+      const left = s.left - 1;
+      if (left <= 0) this.setState({ left: 0, phase: 'answer' });
+      else this.setState({ left: left });
+    }, 1000);
+  }
+
+  componentWillUnmount() {
+    clearInterval(this._timer);
+  }
+
+  questions() {
+    return [
+      { n: 1, text: 'ამბობენ, რომ გი დე მოპასანი, რომელიც ამ ნაგებობის აშენებას ეწინააღმდეგებოდა, ხშირად სადილობდა იქაურ რესტორანში — მისი თქმით, ეს იყო პარიზში ერთადერთი ადგილი, საიდანაც ის არ ჩანდა. დაასახელეთ ნაგებობა.', answer: 'ეიფელის კოშკი', comment: 'რესტორანი თავად კოშკზე იყო — იქიდან კოშკი, ბუნებრივია, არ ჩანდა.', source: 'რ. ბარტი, „ეიფელის კოშკი“ (1964)' },
+      { n: 2, text: 'ახალ ზელანდიაში მცხოვრებ ამ ფრინველს ფრენა არ შეუძლია და ღამით ნადირობს. მისი სახელი ახალზელანდიელების მეტსახელადაც იქცა. დაასახელეთ ფრინველი.', answer: 'კივი', comment: 'ახალზელანდიელებს მთელ მსოფლიოში „კივებს“ ეძახიან.', source: 'Te Ara — The Encyclopedia of New Zealand, „Kiwi“' },
+      { n: 3, text: 'დასარიგებელ მასალაზე გამოსახულ ქვაზე ერთი და იგივე დადგენილება სამი დამწერლობით არის ამოკვეთილი. 1802 წლიდან ქვა ერთ-ერთ მუზეუმში ინახება. რომელ ქალაქში?', answer: 'ლონდონში', accepted: 'ბრიტანეთის მუზეუმში', comment: 'როზეტას ქვა ბრიტანეთის მუზეუმშია. სწორედ მისი დახმარებით გაშიფრა შამპოლიონმა ეგვიპტური იეროგლიფები.', source: 'britishmuseum.org — The Rosetta Stone', handout: 'image', file: 'q3.jpg' },
+      { n: 4, text: 'დასარიგებელ მასალაზე ერთი ნიშანი გამოტოვებულია. ერთ დროს ის რიცხვ 8-საც აღნიშნავდა, მაგრამ XIX საუკუნის ბოლოს ხმარებიდან გავიდა. დაწერეთ ეს ნიშანი.', answer: 'ჱ (ჰე)', comment: 'ქართულ ასოებს რიცხვითი მნიშვნელობაც ჰქონდა: ზ — 7, ჱ — 8, თ — 9. ჱ იმ ხუთ ასოს შორისაა, რომლებიც ანბანს XIX საუკუნის ბოლოს გამოაკლეს.', source: 'ვიკიპედია — „ქართული ანბანი“', handout: 'text', handoutText: 'ა ბ გ დ ე ვ ზ ? თ' },
+      { n: 5, text: '1977 წელს გაშვებულ ორ ზონდზე ოქროს ფირფიტებია დამაგრებული. მათზე ჩაწერილ მუსიკას შორისაა ჩაკ ბერის „Johnny B. Goode“ და ქართული „ჩაკრულო“. დაასახელეთ ზონდები.', answer: '„ვოიაჯერი-1“ და „ვოიაჯერი-2“', comment: '„ჩაკრულო“ ოქროს ფირფიტის 27 მუსიკალური ჩანაწერიდან ერთ-ერთია.', source: 'NASA JPL — Voyager, The Golden Record' },
+      { n: 6, text: 'ამ ქალაქის მეტროს ერთ-ერთი სადგური სპილენძის ფურცლებითაა მოპირკეთებული და წყალქვეშა ნავის შიგნეულობას ჰგავს — ჟიულ ვერნის პატივსაცემად. დაასახელეთ ქალაქი.', answer: 'პარიზი', comment: 'სადგური „Arts et Métiers“ „ნაუტილუსის“ სტილში 1994 წელს გააფორმეს.', source: 'RATP — Arts et Métiers' },
+      { n: 7, text: 'ტომას მორმა თავისი წიგნის სათაური ბერძნული სიტყვებისგან შექმნა — დაახლოებით „ადგილი, რომელიც არსად არის“. დაასახელეთ წიგნი.', answer: '„უტოპია“', comment: 'ou — „არა“, tópos — „ადგილი“. წიგნი 1516 წელს გამოიცა.', source: 'Encyclopaedia Britannica — Utopia' },
+      { n: 8, text: '1928 წლის სექტემბერში შვებულებიდან დაბრუნებულმა მეცნიერმა შენიშნა, რომ პეტრის ერთ-ერთ ჯამზე, ობის გარშემო, ბაქტერიები აღარ იზრდებოდა. რა აღმოაჩინა მან?', answer: 'პენიცილინი', comment: 'მეცნიერი — ალექსანდრე ფლემინგი. 1945 წელს ნობელის პრემია მიიღო.', source: 'nobelprize.org — Alexander Fleming' },
+      { n: 9, text: 'ბართოლომეო კრისტოფორიმ თავის გამოგონებას „gravicembalo col piano e forte“ უწოდა — ინსტრუმენტი, რომელზეც ჩუმადაც შეიძლებოდა დაკვრა და ხმამაღლაც. რას ვუწოდებთ მას დღეს?', answer: 'ფორტეპიანოს', accepted: 'პიანინოს, როიალს', comment: 'კრისტოფორის უძველესი შემორჩენილი ინსტრუმენტი 1720 წლისაა.', source: 'The Met — Grand Piano, Bartolomeo Cristofori, 1720' },
+      { n: 10, text: 'შვეიცარიელმა ინჟინერმა ჟორჟ დე მესტრალმა ნადირობის შემდეგ შეისწავლა, როგორ ეკვრებოდა ძაღლის ბეწვს ეკლიანი ნაყოფი. რა გამოიგონა მან?', answer: 'ველკრო', accepted: '„ლიპუჩკა“', comment: 'პატენტი 1950-იან წლებში აიღო.', source: 'Wikipedia — Hook-and-loop fastener' },
+      { n: 11, text: 'ლეგენდის თანახმად, აბაზანაში ჩაწოლილი ბერძენი მეცნიერი ამ სიტყვის ძახილით გავარდა ქუჩაში. რა წამოიძახა?', answer: '„ევრიკა!“', comment: 'არქიმედე მიხვდა, როგორ შეემოწმებინა მეფე ჰიერონის გვირგვინი.', source: 'ვიტრუვიუსი, „ათი წიგნი არქიტექტურაზე“, IX' },
+      { n: 12, text: 'ეს სიტყვა 1920 წელს კარელ ჩაპეკის პიესამ გაავრცელა. ავტორის თქმით, ის მისმა ძმამ, იოზეფმა, ჩეხური სიტყვისგან მოიფიქრა, რომელიც იძულებით შრომას ნიშნავს. დაასახელეთ სიტყვა.', answer: 'რობოტი', comment: 'პიესა — „R.U.R.“ (Rossum’s Universal Robots).', source: 'Encyclopaedia Britannica — R.U.R.' }
+    ];
+  }
+
+  go(i) {
+    const total = this.questions().length;
+    if (i < 0 || i >= total) return;
+    this.setState({ idx: i, phase: 'question', left: 60 });
+  }
+
+  renderVals() {
+    const timerOn = this.props.timerOn ?? true;
+    const qs = this.questions();
+    const s = this.state;
+    const q = qs[s.idx];
+    const ph = (s.phase === 'timer' && !timerOn) ? 'question' : s.phase;
+    const left = s.left;
+    const isA = ph === 'answer';
+    const hot = ph === 'timer' && left <= 10;
+    const showRing = timerOn && !isA;
+
+    const ticks = [];
+    for (let i = 0; i < 60; i++) {
+      let color = '#F2B33D';
+      if (ph === 'question') color = '#4A463F';
+      else if (i < 60 - left) color = '#2A2825';
+      else if (hot) color = '#FF6A3D';
+      ticks.push({ deg: i * 6, h: i >= 50 ? 30 : 18, color: color });
+    }
+
+    const segs = qs.map((x, i) => ({ color: i < s.idx ? '#5A554D' : i === s.idx ? '#F2B33D' : '#2C2A26' }));
+
+    const tokens = (q.handoutText || '').split(' ').filter((t) => t.length > 0).map((t) => {
+      const gap = t === '?';
+      return {
+        ch: t,
+        pad: gap ? 10 : 0,
+        bc: gap ? '#A8620F' : 'transparent',
+        fg: gap ? '#A8620F' : '#191816',
+        fs: gap ? 44 : 58,
+        fw: gap ? 800 : 500
+      };
+    });
+
+    const last = s.idx >= qs.length - 1;
+    let dockHint = last ? 'ეს ბოლო კითხვა იყო — დაასრულე თამაში.' : 'პასუხი ყველას უჩანს.';
+    if (ph === 'question') dockHint = timerOn ? 'წაიკითხე კითხვა და ჩართე წუთი.' : 'როცა ყველა მზად იქნება, გახსენი პასუხი.';
+    if (ph === 'timer') dockHint = 'პასუხი ავტომატურად გამოჩნდება ' + left + ' წამში.';
+
+    const revealPrimary = !timerOn && ph === 'question';
+
+    return {
+      q: q,
+      num: String(q.n),
+      pos: q.n + ' / ' + qs.length,
+      segs: segs,
+      tokens: tokens,
+      isTextHandout: q.handout === 'text',
+      isImageHandout: q.handout === 'image',
+      isA: isA,
+      showRing: showRing,
+      asideDisplay: (showRing || isA) ? 'flex' : 'none',
+      ticks: ticks,
+      digits: String(ph === 'question' ? 60 : left),
+      digitColor: hot ? '#FF6A3D' : (ph === 'question' ? '#8E887D' : '#F1ECE3'),
+      caption: ph === 'question' ? 'წამყვანი კითხულობს' : (hot ? 'ბოლო 10 წამი' : 'განხილვის წუთი'),
+      ansSize: q.answer.length > 16 ? 46 : 76,
+      hasAccepted: !!q.accepted,
+      dockHint: dockHint,
+      showStart: timerOn && ph === 'question',
+      showReveal: !isA,
+      revealLabel: ph === 'timer' ? 'პასუხის ჩვენება ახლავე' : 'პასუხის ჩვენება',
+      revBg: revealPrimary ? '#F2B33D' : 'transparent',
+      revFg: revealPrimary ? '#131211' : '#F1ECE3',
+      revBorder: revealPrimary ? '#F2B33D' : '#4A463F',
+      showNext: isA && !last,
+      showFinish: isA && last,
+      prevDisabled: s.idx === 0,
+      start: () => this.setState({ phase: 'timer', left: 60 }),
+      reveal: () => this.setState({ phase: 'answer' }),
+      next: () => this.go(this.state.idx + 1),
+      prev: () => this.go(this.state.idx - 1)
+    };
+  }
+}
+</script>
+</body>
+</html>

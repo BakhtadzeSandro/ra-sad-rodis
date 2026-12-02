@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<title>მოთამაშის ეკრანი</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wdth,wght@62.5..100,100..900&amp;family=Noto+Sans:wdth,wght@62.5..100,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131211}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+:focus-visible{outline:2px solid #F2B33D;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #131211; color: #F1ECE3; font-family: 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.5;">
+
+<header style="padding: 18px 40px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;">
+<div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+<span style="font-size: 22px; font-weight: 800; font-stretch: 70%; line-height: 1;">რა<span style="color: #F2B33D;">?</span> სად<span style="color: #F2B33D;">?</span> როდის<span style="color: #F2B33D;">?</span></span>
+<span aria-hidden="true" style="width: 1px; height: 22px; background: #34312C;"></span>
+<span style="font-size: 15px; color: #A39C90;">ტური 3 — დეკემბერი</span>
+</div>
+<p style="margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 15px; color: #A39C90;">კითხვა <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; color: #F1ECE3;">4 / 12</span></p>
+</header>
+
+<div aria-hidden="true" style="padding: 0 40px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px;">
+<sc-for list="{{segs}}" as="g" hint-placeholder-count="12">
+<span style="height: 4px; border-radius: 2px; background: {{g.color}};"></span>
+</sc-for>
+</div>
+
+<main style="flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 44px 40px 56px; display: flex; flex-wrap: wrap; gap: 40px 64px; align-items: flex-start;">
+
+<section aria-labelledby="qn" style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 28px;">
+<h1 id="qn" style="margin: 0; display: flex; align-items: flex-end; gap: 18px; line-height: 1;"><span style="font-size: 200px; line-height: 0.76; font-weight: 900; font-stretch: 62.5%; color: #F2B33D;">4</span><span style="padding-bottom: 6px; font-size: 15px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #A39C90;">კითხვა</span></h1>
+<p style="margin: 0; font-size: 34px; line-height: 1.45; text-wrap: pretty; max-width: 30em;">დასარიგებელ მასალაზე ერთი ნიშანი გამოტოვებულია. ერთ დროს ის რიცხვ 8-საც აღნიშნავდა, მაგრამ XIX საუკუნის ბოლოს ხმარებიდან გავიდა. დაწერეთ ეს ნიშანი.</p>
+<figure style="margin: 0; align-self: flex-start; background: #F4F1EA; color: #191816; border-radius: 4px; padding: 22px 36px 30px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.9);">
+<figcaption style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6B655B;">დასარიგებელი მასალა</figcaption>
+<p style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 26px; font-size: 58px; line-height: 1; font-weight: 500;"><span>ა</span><span>ბ</span><span>გ</span><span>დ</span><span>ე</span><span>ვ</span><span>ზ</span><span style="display: inline-flex; align-items: center; justify-content: center; width: 58px; height: 70px; border: 2px dashed #A8620F; border-radius: 6px; color: #A8620F; font-weight: 800; font-size: 44px;">?</span><span>თ</span></p>
+</figure>
+</section>
+
+<aside aria-label="დრო და პასუხი" style="flex: 1 1 380px; min-width: 0; display: {{asideDisplay}}; flex-direction: column; align-items: center; gap: 24px;">
+<sc-if value="{{showRing}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; width: 360px; height: 360px; flex: none;">
+<sc-for list="{{ticks}}" as="k" hint-placeholder-count="60">
+<span aria-hidden="true" style="position: absolute; left: 50%; top: 0; width: 4px; height: {{k.h}}px; margin-left: -2px; border-radius: 2px; transform-origin: 2px 180px; transform: rotate({{k.deg}}deg); background: {{k.color}};"></span>
+</sc-for>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 120px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: {{digitColor}};">{{digits}}</span>
+<span style="font-size: 17px; color: #A39C90;">{{caption}}</span>
+</div>
+</div>
+<p style="margin: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #A39C90;"><span aria-hidden="true" style="width: 4px; height: 16px; border-radius: 2px; background: #F2B33D;"></span>დროის ამოწურვისას პასუხი თავად გამოჩნდება</p>
+</sc-if>
+<sc-if value="{{isA}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="ans" style="width: 100%; box-sizing: border-box; background: #F2B33D; color: #131211; border-radius: 20px; padding: 30px 32px 28px; display: flex; flex-direction: column; gap: 14px;">
+<p id="ans" style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #5A4210;">პასუხი</p>
+<p style="margin: 0; font-size: 80px; line-height: 1; font-weight: 900; font-stretch: 68%;">ჱ (ჰე)</p>
+<p style="margin: 6px 0 0; font-size: 19px; line-height: 1.55; text-wrap: pretty;">ქართულ ასოებს რიცხვითი მნიშვნელობაც ჰქონდა: ზ — 7, ჱ — 8, თ — 9. ჱ იმ ხუთ ასოს შორისაა, რომლებიც ანბანს XIX საუკუნის ბოლოს გამოაკლეს.</p>
+<p style="margin: 4px 0 0; padding-top: 14px; border-top: 1px solid rgba(19, 18, 17, 0.22); font-size: 15px; color: #3B2C0B;">წყარო: ვიკიპედია — „ქართული ანბანი“</p>
+</section>
+</sc-if>
+</aside>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"timerOn":{"editor":"boolean","default":true},"phase":{"editor":"enum","options":["question","timer","answer"],"default":"timer"},"secondsLeft":{"editor":"range","min":0,"max":60,"step":1,"default":37},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const timerOn = this.props.timerOn ?? true;
+    let phase = this.props.phase ?? 'timer';
+    if (phase === 'timer' && !timerOn) phase = 'question';
+    let left = this.props.secondsLeft ?? 37;
+    left = Math.max(0, Math.min(60, Math.round(left)));
+    const isQ = phase === 'question';
+    const isA = phase === 'answer';
+    const showRing = timerOn && !isA;
+    const hot = !isQ && !isA && left <= 10;
+
+    const ticks = [];
+    for (let i = 0; i < 60; i++) {
+      let color = '#F2B33D';
+      if (isQ) color = '#4A463F';
+      else if (i < 60 - left) color = '#2A2825';
+      else if (hot) color = '#FF6A3D';
+      ticks.push({ deg: i * 6, h: i >= 50 ? 30 : 18, color: color });
+    }
+
+    const segs = [];
+    for (let i = 0; i < 12; i++) {
+      segs.push({ color: i < 3 ? '#5A554D' : i === 3 ? '#F2B33D' : '#2C2A26' });
+    }
+
+    let caption = 'განხილვის წუთი';
+    if (isQ) caption = 'წამყვანი კითხულობს';
+    else if (left === 0) caption = 'დრო ამოიწურა';
+    else if (hot) caption = 'ბოლო 10 წამი';
+
+    return {
+      isA: isA,
+      showRing: showRing,
+      asideDisplay: (showRing || isA) ? 'flex' : 'none',
+      ticks: ticks,
+      segs: segs,
+      digits: String(isQ ? 60 : left),
+      digitColor: hot ? '#FF6A3D' : (isQ ? '#8E887D' : '#F1ECE3'),
+      caption: caption
+    };
+  }
+}
+</script>
+</body>
+</html>
