@@ -25,6 +25,14 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
 };
 
+// the same security headers the real hosting sends, so a too-strict policy fails here first
+const SITE_HEADERS = Object.fromEntries(
+  require(path.join(ROOT, 'firebase.json'))
+    .hosting.headers.find((h) => h.source === '**')
+    .headers.filter((h) => h.key !== 'Strict-Transport-Security')
+    .map((h) => [h.key, h.value]),
+);
+
 const LABEL = {
   startTimer: 'წუთის დაწყება',
   reveal: 'პასუხის ჩვენება',
@@ -59,7 +67,10 @@ function serve() {
     let file = path.join(DIST, url);
     if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
       file = path.join(DIST, 'index.html');
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+    res.writeHead(200, {
+      ...SITE_HEADERS,
+      'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
+    });
     fs.createReadStream(file).pipe(res);
   });
   return new Promise((resolve) =>
@@ -100,15 +111,17 @@ function check(name, pass, detail = '') {
     });
   const press = async (page, label) => {
     await page.bringToFront();
-    const button = await page.waitForFunction(
-      (l) =>
-        [...document.querySelectorAll('app-host-bar .actions .hb')].find(
+    await page.waitForFunction(
+      (l) => {
+        const button = [...document.querySelectorAll('app-host-bar .actions .hb')].find(
           (b) => b.textContent.trim() === l && !b.disabled,
-        ),
+        );
+        button?.click();
+        return !!button;
+      },
       { timeout: 15000 },
       label,
     );
-    await button.asElement().click();
   };
   const phase = (page, wanted) =>
     page.waitForFunction(
@@ -185,11 +198,16 @@ function check(name, pass, detail = '') {
         // a duplet / triplet: one part at a time, each on its own short clock, answers at the end
         blitz = { parts, seconds: [], shown: [s.current.question.parts.length] };
         for (let k = 1; k <= parts; k++) {
-          const start = await host.waitForFunction(
-            () => document.querySelector('app-host-bar .actions .hb.primary:not(:disabled)'),
+          await host.waitForFunction(
+            () => {
+              const start = document.querySelector(
+                'app-host-bar .actions .hb.primary:not(:disabled)',
+              );
+              start?.click();
+              return !!start;
+            },
             { timeout: 15000 },
           );
-          await start.asElement().click();
           await phase(host, `${n}:timer`);
           blitz.seconds.push(Number(await text(host, '.clock .digits')));
           if (k === parts) break;
