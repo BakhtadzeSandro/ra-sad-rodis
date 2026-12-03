@@ -45,8 +45,14 @@ async function sha256Hex(text: string): Promise<string> {
 
 /** Must run before anything talks to Firebase, so every request carries the proof. */
 function withAppCheck(app: FirebaseApp): FirebaseApp {
-  // the reCAPTCHA key is registered for the real site only; local development goes without
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) return app;
+  // The reCAPTCHA key is registered for the real site only. Local development goes without,
+  // or — once App Check is enforced — with a debug token from the Firebase console, saved in
+  // this browser:  localStorage.setItem('rsr:appcheck-debug', '<token>')
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+    const debugToken = localStorage.getItem('rsr:appcheck-debug');
+    if (!debugToken) return app;
+    (self as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
+  }
   try {
     initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey),

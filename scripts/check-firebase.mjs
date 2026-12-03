@@ -1,16 +1,13 @@
 // Checks that the Firebase project is ready for the app:
 // anonymous sign-in works and the security rules from firestore.rules are live.
 // usage: node scripts/check-firebase.mjs
+import { appCheckNote, config, withAppCheck } from './firebase-node.mjs';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { doc, getDoc, getFirestore, terminate } from 'firebase/firestore';
 
-const app = initializeApp({
-  apiKey: 'AIzaSyBk_U6RrYRutfEQqIF-uNWwz85ntk1NIfM',
-  authDomain: 'rasadrodis-aabb3.firebaseapp.com',
-  projectId: 'rasadrodis-aabb3',
-  appId: '1:908059175756:web:66379e1a48575108263de9',
-});
+const app = withAppCheck(initializeApp(config));
+console.log(appCheckNote);
 
 let ok = true;
 const report = (name, pass, detail = '') => {

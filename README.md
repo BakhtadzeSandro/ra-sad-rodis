@@ -87,7 +87,9 @@ Question text…
 | `sessions/{id}/players/{uid}` | anyone signed in | each player, their own entry only |
 
 The Firebase config in `src/app/core/firebase-config.ts` is a public identifier, not a secret —
-every visitor's browser receives it. The rules above are what protect the data.
+every visitor's browser receives it. The rules above are what protect the data. On top of them:
+the API key only works from the site's own addresses, App Check tells the real site apart from
+scripts, and the hosting sends a strict content security policy (`firebase.json`).
 
 ## Project layout
 
@@ -125,6 +127,17 @@ off. In demo mode each tab of the same browser counts as a separate person.
 `npm run check:rules` tries the deployed rules against the real project with throw-away accounts
 and made-up data (what must be refused, what must work), then deletes what it created.
 
+**App Check.** The site proves to Firebase that requests come from it (reCAPTCHA Enterprise).
+Once App Check is enforced for Firestore, anything that is not the deployed site needs a *debug
+token* (Firebase console → App Check → Apps → ⋮ → Manage debug tokens). It is a secret: never
+commit it.
+
+- Check scripts: `APPCHECK_DEBUG_TOKEN=<token> npm run check:rules`
+  (PowerShell: `$env:APPCHECK_DEBUG_TOKEN='<token>'; npm run check:rules`).
+- The app on localhost against the real database: run
+  `localStorage.setItem('rsr:appcheck-debug', '<token>')` once in the browser console.
+  Demo mode needs none of this.
+
 Every push runs the unit tests, a build and the browser game on GitHub Actions
 (`.github/workflows/ci.yml`).
 
@@ -147,4 +160,4 @@ npx firebase-tools deploy --only hosting,firestore:rules
   and read that pack's answers. It is shown only as a copy button, never on screen.
 - The host's tab must stay open (it may be in the background) for the timer to reveal answers
   automatically.
-- Anyone can create sessions — there is no host allow-list.
+- Anyone can create sessions from the site — there is no host allow-list.

@@ -144,5 +144,5 @@ A full pass over features, layout (320–2560 px, KA/EN), security rules and lef
 - **Cleanup**: on creating a session the host's browser deletes its own sessions older than 7 days and packs older than 30 days. Firestore's own TTL needs billing, so it is not used.
 - **Reader notes** on the host bar, **sound signal** at 10 s and 0 s, screens kept awake during the game.
 - **Tests**: `e2e/game.cjs` (whole game in a browser, demo mode), `scripts/check-rules.mjs` (rules against the real project), CI in `.github/workflows/ci.yml`.
-- Not done, needs the Firebase console: **App Check** (reCAPTCHA key) and restricting the API key to the site's domain.
+- **Security**: API key restricted to the site's addresses; App Check (reCAPTCHA Enterprise) wired in — to be enforced for Firestore in the console once the metrics show verified requests; CSP, HSTS and permissions policy in `firebase.json`. Custom domain: rasadrodis.online.
 - **Duplets / triplets** are played part by part, each on its own share of the timer (`splitBlitz` in `parse-pack.ts`, `nextPart` in the store). Parts not yet reached stay in the private pack.

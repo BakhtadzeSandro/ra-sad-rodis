@@ -3,6 +3,7 @@
 // and deletes what it created.
 // usage: npm run check:rules      (after: npx firebase-tools deploy --only firestore:rules)
 import { createHash, randomBytes } from 'node:crypto';
+import { appCheckNote, config, withAppCheck } from './firebase-node.mjs';
 import { deleteApp, initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import {
@@ -21,13 +22,6 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-
-const config = {
-  apiKey: 'AIzaSyBk_U6RrYRutfEQqIF-uNWwz85ntk1NIfM',
-  authDomain: 'rasadrodis-aabb3.firebaseapp.com',
-  projectId: 'rasadrodis-aabb3',
-  appId: '1:908059175756:web:66379e1a48575108263de9',
-};
 
 // every refusal below would otherwise be logged by the library as an error
 setLogLevel('silent');
@@ -59,10 +53,11 @@ const allowed = async (name, work) => {
 };
 
 const person = async (name) => {
-  const app = initializeApp(config, name);
+  const app = withAppCheck(initializeApp(config, name));
   const { user } = await signInAnonymously(getAuth(app));
   return { app, uid: user.uid, db: getFirestore(app) };
 };
+console.log(appCheckNote);
 const host = await person('host');
 const other = await person('other');
 const rescue = await person('rescue');
