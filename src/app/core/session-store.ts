@@ -419,11 +419,18 @@ export class SessionStore {
     const session = this.session();
     if (!session) throw new Error('no session');
     await this.track(() =>
-      this.backend.updateSession(session.id, (s) =>
-        s.status === 'live' && (early || (s.current?.phase === 'answer' && s.current.n >= s.total))
-          ? { status: 'ended', endedAt: this.backend.now(), playerCount: this.players().length }
-          : null,
-      ),
+      this.backend.updateSession(session.id, (s) => {
+        if (s.status !== 'live') return null;
+        if (!early && !(s.current?.phase === 'answer' && s.current.n >= s.total)) return null;
+        // a device that took the game over a moment ago may not have the list of players yet:
+        // better no count than "0 players" on everyone's closing screen
+        const playerCount = this.players().length;
+        return {
+          status: 'ended',
+          endedAt: this.backend.now(),
+          ...(playerCount ? { playerCount } : {}),
+        };
+      }),
     );
     void this.backend.clearMedia(session.id).catch(() => {});
   }

@@ -27,8 +27,9 @@ export class End {
     const { current, total } = this.session();
     return Math.min(current?.n ?? total, total);
   });
-  protected readonly players = computed(
-    () => this.session().playerCount ?? this.store.players().length,
+  /** The count saved when the game ended, unless more are still listed (it was saved too soon). */
+  protected readonly players = computed(() =>
+    Math.max(this.session().playerCount ?? 0, this.store.players().length),
   );
   protected readonly minutes = computed(() => {
     const { startedAt, endedAt } = this.session();
