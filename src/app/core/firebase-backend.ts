@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
-import { initializeApp } from 'firebase/app';
+import { FirebaseApp, initializeApp } from 'firebase/app';
+import { ReCaptchaEnterpriseProvider, initializeAppCheck } from 'firebase/app-check';
 import { User as AuthUser, getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   DocumentData,
@@ -23,7 +24,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { Backend, NewSession } from './backend';
-import { firebaseConfig } from './firebase-config';
+import { appCheckSiteKey, firebaseConfig } from './firebase-config';
 import { Player, Session, User } from './models';
 import { ParsedAnswer, ParsedPack, ParsedQuestion } from './parse-pack';
 import { randomCode } from './local-backend';
@@ -40,6 +41,21 @@ const PACK_DAYS = 30;
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Must run before anything talks to Firebase, so every request carries the proof. */
+function withAppCheck(app: FirebaseApp): FirebaseApp {
+  // the reCAPTCHA key is registered for the real site only; local development goes without
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) return app;
+  try {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (err) {
+    console.error(err);
+  }
+  return app;
 }
 
 const toUser = (u: AuthUser | null): User | null => (u ? { uid: u.uid } : null);
@@ -64,7 +80,7 @@ const millis = (value: unknown): number =>
 export class FirebaseBackend extends Backend {
   readonly isLocal = false;
 
-  private readonly app = initializeApp(firebaseConfig);
+  private readonly app = withAppCheck(initializeApp(firebaseConfig));
   private readonly auth = getAuth(this.app);
   private readonly db = initializeFirestore(this.app, { ignoreUndefinedProperties: true });
 

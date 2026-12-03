@@ -10,3 +10,10 @@ export const firebaseConfig = {
   messagingSenderId: '908059175756',
   appId: '1:908059175756:web:66379e1a48575108263de9',
 };
+
+/**
+ * reCAPTCHA key for App Check — public as well. App Check lets Firebase tell requests made by
+ * this site apart from scripts that merely copied the config above. The key works only on the
+ * site's own domains.
+ */
+export const appCheckSiteKey = '6LeMQj4uAAAAAOJE0iRV3O-Yo6no3Ya6TvjgNN8E';
