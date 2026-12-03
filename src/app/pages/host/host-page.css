@@ -156,6 +156,27 @@
   flex-wrap: wrap;
   align-items: center;
 }
+.sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-top: -6px;
+}
+.textlink {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.textlink:hover:not(:disabled) {
+  color: var(--accent-hover);
+}
 .drop-hint {
   padding-top: 16px;
   border-top: 1px solid var(--line);

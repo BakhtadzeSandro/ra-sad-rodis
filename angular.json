@@ -22,6 +22,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "demo-pack.docx",
+                "input": "fixtures",
+                "output": "/"
               }
             ],
             "styles": ["src/styles.css"],

@@ -9,7 +9,7 @@ Live: https://rasadrodis.online
 ## How a game goes
 
 1. **Host** opens `/host`, drops a `.docx` pack and checks the review screen (answers stay hidden
-   unless the host chooses to show them).
+   unless the host chooses to show them). Someone without a pack can try the built-in sample one.
 2. **Host** creates a session and gets a 6-character code, an invite link and a QR code — and a
    private **host link** to keep on another device, in case this one fails mid-game.
 3. **Players** open the link (or type the code on the home page) and enter a name. No accounts.
@@ -63,7 +63,8 @@ Question text…
   duplet, 20 s for a triplet with a 60-second timer); the answers come after the last part.
 - The review screen flags questions without an answer or with two, numbering gaps and repeats,
   empty questions and images that could not be used. `fixtures/demo-pack.docx` is a made-up pack that shows every case
-  (rebuild it with `node scripts/make-demo-pack.cjs`).
+  (rebuild it with `node scripts/make-demo-pack.cjs`). The site serves it as the sample pack on
+  the upload page.
 
 ## How it works
 

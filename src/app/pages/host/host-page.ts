@@ -23,7 +23,9 @@ import { SiteHeader } from '../../ui/site-header/site-header';
 import { Spoiler } from '../../ui/spoiler/spoiler';
 
 type Filter = 'all' | 'handout' | 'warn';
-type UploadError = 'doc' | 'type' | 'tooBig' | 'noQuestions' | 'failed';
+type UploadError = 'doc' | 'type' | 'tooBig' | 'noQuestions' | 'failed' | 'sample';
+/** A made-up pack that comes with the site, for trying a game without a file of one's own. */
+const SAMPLE_URL = '/demo-pack.docx';
 
 const MAX_FILE = 20 * 1024 * 1024;
 const MIN_READING_MS = 450; // long enough that the loader never just flashes
@@ -155,6 +157,30 @@ export class HostPage {
     this.dragging.set(false);
     const file = e.dataTransfer?.files[0];
     if (file && !this.reading()) void this.load(file);
+  }
+
+  protected readonly sampleUrl = SAMPLE_URL;
+  protected readonly sampleFile = computed(() => `${this.t('sample.name')}.docx`);
+
+  /** Reads the sample pack exactly as if it had been dropped on the page. */
+  protected async trySample() {
+    if (this.reading()) return;
+    const name = this.sampleFile();
+    this.error.set(null);
+    this.reading.set(name);
+    let file: File;
+    try {
+      const res = await fetch(SAMPLE_URL);
+      // an address the site does not know is answered with the page itself, not with an error
+      if (!res.ok || res.headers.get('content-type')?.includes('text/html'))
+        throw new Error(`sample pack: HTTP ${res.status}`);
+      file = new File([await res.blob()], name);
+    } catch (err) {
+      console.error(err);
+      this.reading.set(null);
+      return this.error.set({ kind: 'sample', name });
+    }
+    await this.load(file);
   }
 
   private async load(file: File) {

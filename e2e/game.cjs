@@ -140,7 +140,18 @@ function check(name, pass, detail = '') {
   // ── host: upload → lobby ──
   let host = await open(1440, 900);
   await host.goto(site.base + '/host?demo=1', { waitUntil: 'networkidle0' });
+  // someone without a file of their own: the sample pack that comes with the site
+  await host.click('.sample .textlink');
+  await host.waitForSelector('article.row', { timeout: 15000 });
+  check(
+    'the sample pack loads with one click',
+    (await text(host, '.progress-row .muted'))?.startsWith('12') && !(await host.$('.drop-error')),
+  );
   await (await host.$('input[type=file]')).uploadFile(PACK);
+  await host.waitForFunction(
+    () => document.querySelector('.file-name')?.textContent.includes('demo-pack'),
+    { timeout: 15000 },
+  );
   await host.waitForSelector('article.row');
   await host.click('.create .btn-primary');
   await host.waitForSelector('app-lobby', { timeout: 15000 });

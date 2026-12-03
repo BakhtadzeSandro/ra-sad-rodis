@@ -91,6 +91,14 @@
             <span class="muted small">{{ t('drop.orDrop') }}</span>
           }
         </div>
+        @if (!file() && !reading()) {
+          <p class="sample small muted">
+            {{ t('sample.ask') }}
+            <button type="button" class="textlink" [disabled]="creating()" (click)="trySample()">
+              {{ t('sample.try') }}
+            </button>
+          </p>
+        }
         <p class="drop-hint small muted">{{ t('drop.docHint') }}</p>
       </div>
 
@@ -119,6 +127,13 @@
           <li><span class="mono" aria-hidden="true">—</span>{{ t('guide.rule2') }}</li>
           <li><span class="mono" aria-hidden="true">—</span>{{ t('guide.rule3') }}</li>
           <li><span class="mono" aria-hidden="true">—</span>{{ t('guide.rule4') }}</li>
+          <li>
+            <span class="mono" aria-hidden="true">—</span>
+            <span>
+              {{ t('sample.whole') }}
+              <a [href]="sampleUrl" [attr.download]="sampleFile()">{{ t('sample.download') }}</a>
+            </span>
+          </li>
         </ul>
       </div>
     </section>

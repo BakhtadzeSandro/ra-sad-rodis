@@ -214,5 +214,11 @@
   "hostbar.endConfirm": "The game ends for everyone and can't be resumed.",
   "hostbar.endYes": "End game",
   "hostbar.endNo": "Cancel",
-  "hostbar.keys": "next step"
+  "hostbar.keys": "next step",
+  "sample.ask": "No file at hand?",
+  "sample.try": "Try the sample pack",
+  "sample.name": "Sample pack",
+  "sample.whole": "A whole sample with 12 questions:",
+  "sample.download": "download the .docx",
+  "err.sample": "The sample pack couldn't be loaded. Check your connection and try again."
 }
