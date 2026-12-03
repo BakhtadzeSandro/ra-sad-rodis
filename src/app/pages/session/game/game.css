@@ -124,11 +124,13 @@ h1 {
   font-size: 200px;
   line-height: 0.76;
   font-weight: 900;
+  font-family: var(--display);
   font-stretch: 62.5%;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 .num-label {
+  font-family: var(--font);
   padding-bottom: 6px;
   font-size: 15px;
   font-weight: 600;

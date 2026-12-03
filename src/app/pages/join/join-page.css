@@ -37,6 +37,7 @@ h1 {
   font-size: 68px;
   line-height: 0.9;
   font-weight: 900;
+  font-family: var(--display);
   font-stretch: 62.5%;
   letter-spacing: -0.01em;
 }

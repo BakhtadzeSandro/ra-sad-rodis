@@ -1,3 +1,14 @@
+/*
+ * Typefaces, served from this site (no third-party font requests):
+ *   Noto Serif Georgian — headings, big numbers, the answer. Its width axis gives the narrow cuts.
+ *   Noto Sans Georgian  — everything that is read as text. Drawn to sit next to the serif.
+ *   JetBrains Mono      — codes, counters, the clock.
+ * Both Noto families carry Latin as well, so English needs nothing extra.
+ */
+@import '@fontsource-variable/noto-serif-georgian/wdth.css';
+@import '@fontsource-variable/noto-sans-georgian/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
 /* Design tokens — docs/handoff/HANDOFF.md */
 :root {
   --bg: #131211;
@@ -26,8 +37,10 @@
   --ring-spent: #2a2825;
   --seg-done: #5a554d;
 
-  --font: 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font: 'Noto Sans Georgian Variable', system-ui, sans-serif;
+  /* headings, big numbers, the answer */
+  --display: 'Noto Serif Georgian Variable', Georgia, serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --pad: 40px;
   --page-max: 1600px;
   color-scheme: dark;
@@ -116,6 +129,11 @@ img {
 }
 
 /* ── Type ─────────────────────────────────────────────── */
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+}
 .label {
   font-size: 13px;
   font-weight: 600;
@@ -128,6 +146,7 @@ img {
 }
 .display {
   font-weight: 800;
+  font-family: var(--display);
   font-stretch: 62.5%;
   line-height: 0.9;
 }
@@ -135,6 +154,7 @@ img {
   font-size: clamp(38px, 6vw, 60px);
   line-height: 1;
   font-weight: 800;
+  font-family: var(--display);
   font-stretch: 68%;
   letter-spacing: -0.01em;
 }

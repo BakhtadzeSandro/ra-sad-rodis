@@ -382,6 +382,7 @@
   font-size: 22px;
   line-height: 1.25;
   font-weight: 800;
+  font-family: var(--display);
   font-stretch: 80%;
   color: var(--accent);
   white-space: pre-line;
@@ -499,6 +500,37 @@
 @media (max-width: 1100px) {
   .col-file {
     max-width: none;
+  }
+}
+
+/*
+ * Side by side, the two columns share one set of rows: heading / first box / the rest.
+ * Before a file is chosen that makes the dropzone and the empty review box exactly as tall
+ * as each other, whatever the language or width does to the text inside them.
+ */
+@media (min-width: 1053px) {
+  .cols {
+    display: grid;
+    grid-template-columns: clamp(340px, 26%, 420px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 20px 32px;
+    align-items: stretch;
+  }
+  .col-file,
+  .col-review {
+    grid-row: 1 / -1;
+  }
+  .col-file,
+  .col-review.is-empty {
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+  .guide {
+    align-self: start;
+  }
+  .col-review.is-empty .review-empty {
+    justify-content: center;
+    padding-block: 40px;
   }
 }
 

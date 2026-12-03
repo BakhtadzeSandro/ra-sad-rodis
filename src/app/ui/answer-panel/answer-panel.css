@@ -24,6 +24,7 @@
 }
 .answer {
   font-weight: 900;
+  font-family: var(--display);
   font-stretch: 68%;
   line-height: 1.02;
   white-space: pre-line;
@@ -38,6 +39,7 @@
 .answer.md {
   font-size: 30px;
   line-height: 1.12;
+  font-family: var(--display);
   font-stretch: 75%;
 }
 img,

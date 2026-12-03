@@ -60,6 +60,9 @@ Question text…
 
 - **Angular 22** (standalone components, signals, zoneless), plain CSS with design tokens in
   `src/styles.css`, no component library.
+- **Typefaces** are served from the site itself: Noto Serif Georgian for headings and numbers,
+  Noto Sans Georgian for text, JetBrains Mono for codes and the clock (all under the SIL Open
+  Font License, installed from Fontsource).
 - **Firebase**: anonymous sign-in, Firestore and Hosting, all on the free Spark plan. There is no
   custom server.
 - **The host's browser runs the game.** It reads the private pack and publishes one question at a
@@ -76,15 +79,15 @@ Question text…
 
 ### Who can read what (`firestore.rules`)
 
-| Data | Read | Write |
-|---|---|---|
-| `packs/{id}` | the uploader only | the uploader only |
-| `packs/{id}/questions`, `answers` | the uploader, or a device holding the host key | the uploader only |
-| `packs/{id}/keys/{uid}` | nobody | a device presenting the right host key, under its own id |
-| `codes/{CODE}` | anyone who knows the code | created once by the session's host |
-| `sessions/{id}` | anyone who has the id | its host only; a host-key holder may take it over |
-| `sessions/{id}/media/{q3,a3…}` | anyone who has the session id | its host only |
-| `sessions/{id}/players/{uid}` | anyone signed in | each player, their own entry only |
+| Data                              | Read                                           | Write                                                    |
+| --------------------------------- | ---------------------------------------------- | -------------------------------------------------------- |
+| `packs/{id}`                      | the uploader only                              | the uploader only                                        |
+| `packs/{id}/questions`, `answers` | the uploader, or a device holding the host key | the uploader only                                        |
+| `packs/{id}/keys/{uid}`           | nobody                                         | a device presenting the right host key, under its own id |
+| `codes/{CODE}`                    | anyone who knows the code                      | created once by the session's host                       |
+| `sessions/{id}`                   | anyone who has the id                          | its host only; a host-key holder may take it over        |
+| `sessions/{id}/media/{q3,a3…}`    | anyone who has the session id                  | its host only                                            |
+| `sessions/{id}/players/{uid}`     | anyone signed in                               | each player, their own entry only                        |
 
 The Firebase config in `src/app/core/firebase-config.ts` is a public identifier, not a secret —
 every visitor's browser receives it. The rules above are what protect the data. On top of them:
@@ -128,8 +131,8 @@ off. In demo mode each tab of the same browser counts as a separate person.
 and made-up data (what must be refused, what must work), then deletes what it created.
 
 **App Check.** The site proves to Firebase that requests come from it (reCAPTCHA Enterprise).
-Once App Check is enforced for Firestore, anything that is not the deployed site needs a *debug
-token* (Firebase console → App Check → Apps → ⋮ → Manage debug tokens). It is a secret: never
+Once App Check is enforced for Firestore, anything that is not the deployed site needs a _debug
+token_ (Firebase console → App Check → Apps → ⋮ → Manage debug tokens). It is a secret: never
 commit it.
 
 - Check scripts: `APPCHECK_DEBUG_TOKEN=<token> npm run check:rules`

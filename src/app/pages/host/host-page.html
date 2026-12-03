@@ -117,7 +117,13 @@
     </section>
 
     <!-- ── 02 · Review ───────────────────────────────────── -->
-    <section #review class="col-review" aria-labelledby="s2" [attr.aria-busy]="!!reading()">
+    <section
+      #review
+      class="col-review"
+      [class.is-empty]="!pack() && !reading()"
+      aria-labelledby="s2"
+      [attr.aria-busy]="!!reading()"
+    >
       <div class="review-head">
         <h2 id="s2" class="step"><span class="mono">02</span>{{ t('host.step2') }}</h2>
         @if (pack() && !reading()) {

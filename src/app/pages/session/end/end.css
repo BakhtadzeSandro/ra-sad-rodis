@@ -68,6 +68,7 @@ h1 {
   /* room for Georgian descenders, which hang below the tight line box */
   padding-bottom: 0.16em;
   font-weight: 900;
+  font-family: var(--display);
   font-stretch: 62.5%;
   letter-spacing: -0.01em;
   overflow-wrap: break-word;
@@ -111,6 +112,7 @@ dd {
   font-size: 80px;
   line-height: 0.8;
   font-weight: 900;
+  font-family: var(--display);
   font-stretch: 62.5%;
   font-variant-numeric: tabular-nums;
 }
