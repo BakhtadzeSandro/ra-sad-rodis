@@ -140,7 +140,15 @@
   text-wrap: pretty;
 }
 .drop-error app-icon {
+  flex: none;
   margin-top: 2px;
+}
+.drop-error span {
+  min-width: 0;
+}
+.drop-error-file {
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .drop-actions {
   display: flex;
@@ -312,6 +320,9 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.chip-quiet {
+  color: var(--faint);
+}
 .chip.tall {
   align-self: flex-start;
   height: 32px;
@@ -377,6 +388,14 @@
   grid-template-columns: 112px minmax(0, 1fr);
   gap: 14px 20px;
   align-items: baseline;
+}
+/* a long link or word in an answer or a comment wraps, however long */
+.fields dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fields dd .hidden-pill + .hidden-pill {
+  margin-left: 8px;
 }
 .answer {
   font-size: 22px;

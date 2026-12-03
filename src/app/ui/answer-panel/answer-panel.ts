@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { linkify } from '../../core/links';
 import { Current } from '../../core/models';
 import { I18n } from '../../i18n/i18n';
-
-const URL_RE = /^https?:\/\/\S+$/;
 
 /** The amber panel everyone sees once the answer is revealed. */
 @Component({
@@ -26,5 +25,6 @@ export class AnswerPanel {
     return text.length <= 48 && longest <= 11 ? 'lg' : 'md';
   });
 
-  protected readonly isUrl = (s: string) => URL_RE.test(s);
+  /** Each source split into text and web addresses, so every address is a link. */
+  protected readonly sources = computed(() => this.answer().sources.map(linkify));
 }

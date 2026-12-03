@@ -4,6 +4,7 @@
 <header>
   <app-wordmark class="mark" />
   <div class="right">
+    <app-demo-badge />
     <app-lang-switch />
     <button type="button" class="leave" [disabled]="leaving()" (click)="leave()">
       {{ t('waiting.leave') }}
@@ -68,7 +69,7 @@
     </div>
     @if (me) {
       <p class="as">
-        {{ t('waiting.as') }} <strong>{{ me.name }}</strong>
+        {{ t('waiting.as') }} <strong>{{ store.names().get(me.uid) ?? me.name }}</strong>
       </p>
     }
   </div>

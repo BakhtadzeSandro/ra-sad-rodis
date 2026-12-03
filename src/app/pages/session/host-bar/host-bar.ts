@@ -1,9 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { hasMoreParts } from '../../../core/models';
 import { SessionStore } from '../../../core/session-store';
 import { I18n } from '../../../i18n/i18n';
 import { Icon } from '../../../ui/icon/icon';
+
+type Action = 'back' | 'startTimer' | 'reveal' | 'nextPart' | 'next' | 'finish' | 'resetTimer';
+
+/** Two key presses closer together than this are one press and a slip. */
+const KEY_GAP_MS = 700;
 
 /** Host-only controls under the game screen: start the timer, show the answer, move on. */
 @Component({
@@ -12,10 +25,16 @@ import { Icon } from '../../../ui/icon/icon';
   imports: [Icon, RouterLink],
   styleUrl: './host-bar.css',
   templateUrl: './host-bar.html',
-  host: { role: 'region', '[attr.aria-label]': 't("hostbar.label")' },
+  host: {
+    role: 'region',
+    '[attr.aria-label]': 't("hostbar.label")',
+    '(window:keydown)': 'onKey($event)',
+    '(document:click)': 'onOutside($event)',
+  },
 })
 export class HostBar {
   private readonly router = inject(Router);
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(SessionStore);
   protected readonly t = inject(I18n).t;
 
@@ -23,9 +42,13 @@ export class HostBar {
   readonly remaining = input(0);
 
   protected readonly failed = signal(false);
+  /** The "more actions" menu: stop the timer, jump to a question, end the game. */
+  protected readonly menu = signal(false);
+  protected readonly confirmEnd = signal(false);
 
   private readonly session = computed(() => this.store.session()!);
   private readonly current = computed(() => this.session().current!);
+  protected readonly total = computed(() => this.session().total);
   protected readonly ended = computed(() => this.session().status === 'ended');
   protected readonly phase = computed(() => this.current().phase);
   protected readonly timerOn = computed(() => this.session().timer.enabled);
@@ -38,6 +61,24 @@ export class HostBar {
   });
   protected readonly first = computed(() => this.current().n <= 1);
   protected readonly last = computed(() => this.current().n >= this.session().total);
+
+  /**
+   * What Space, Enter and → do: the step forward. Never "show the answer now" while the clock
+   * runs, and never the end of the game — a slip of the finger must not cost anyone a question.
+   */
+  private readonly forward = computed<Action | null>(() => {
+    if (this.ended()) return null;
+    switch (this.phase()) {
+      case 'question':
+        if (this.timerOn()) return 'startTimer';
+        return this.moreParts() ? 'nextPart' : 'reveal';
+      case 'timer':
+        return this.moreParts() && this.remaining() === 0 ? 'nextPart' : null;
+      case 'answer':
+        return this.last() ? null : 'next';
+    }
+  });
+  private lastKey = 0;
 
   protected readonly hint = computed(() => {
     if (this.failed() || this.store.autoRevealFailed()) return this.t('hostbar.err');
@@ -58,21 +99,65 @@ export class HostBar {
     }
   });
 
-  protected async newSession() {
-    this.failed.set(false);
-    try {
-      const code = await this.store.restart(this.t('host.name'));
-      await this.router.navigate(['/s', code]);
-    } catch (err) {
-      console.error(err);
-      this.failed.set(true);
-    }
+  protected onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') return this.closeMenu();
+    if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'ArrowRight') return;
+    // a focused button, link or field keeps its own keys
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest('button, a, input, textarea, select, [contenteditable]')) return;
+    const action = this.forward();
+    if (!action || this.menu() || this.store.busy()) return;
+    e.preventDefault();
+    if (Date.now() - this.lastKey < KEY_GAP_MS) return;
+    this.lastKey = Date.now();
+    void this.run(action);
   }
 
-  protected async run(action: 'back' | 'startTimer' | 'reveal' | 'nextPart' | 'next' | 'finish') {
+  protected onOutside(e: Event) {
+    if (!this.menu() || !(e.target instanceof Node)) return;
+    if (!this.el.nativeElement.querySelector('.more')?.contains(e.target)) this.closeMenu();
+  }
+
+  protected toggleMenu() {
+    this.confirmEnd.set(false);
+    this.menu.update((open) => !open);
+  }
+
+  private closeMenu() {
+    this.menu.set(false);
+    this.confirmEnd.set(false);
+  }
+
+  protected jump(event: Event, value: string) {
+    event.preventDefault();
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 1 || n > this.total()) return;
+    this.closeMenu();
+    void this.attempt(() => this.store.goTo(n));
+  }
+
+  protected endNow() {
+    this.closeMenu();
+    void this.attempt(() => this.store.finish(true));
+  }
+
+  protected newSession() {
+    return this.attempt(async () => {
+      const code = await this.store.restart(this.t('host.name'));
+      await this.router.navigate(['/s', code]);
+    });
+  }
+
+  protected run(action: Action) {
+    this.closeMenu();
+    return this.attempt(() => this.store[action]());
+  }
+
+  private async attempt(work: () => Promise<unknown>) {
     this.failed.set(false);
     try {
-      await this.store[action]();
+      await work();
     } catch (err) {
       console.error(err);
       this.failed.set(true);

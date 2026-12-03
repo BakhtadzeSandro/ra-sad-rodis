@@ -121,15 +121,33 @@
         @for (p of store.players(); track p.uid) {
           @let mine = p.uid === store.uid();
           @let away = !mine && !store.isOnline(p);
+          @let shown = store.names().get(p.uid) ?? p.name;
+          @let nth = store.repeats().get(p.uid);
           <li [class.fresh]="p.uid === fresh()" [class.away]="away">
             <span class="avatar" aria-hidden="true">{{ initial(p.name) }}</span>
             <span class="pname">{{ p.name }}</span>
+            @if (nth) {
+              <!-- outside the name, so it stays readable when a long name is cut short -->
+              <span class="nth">({{ nth }})</span>
+            }
             @if (mine) {
               <span class="tag">{{ t('lobby.you') }}</span>
             } @else if (away) {
               <span class="tag">{{ t('lobby.away') }}</span>
             } @else if (p.uid === fresh()) {
               <span class="tag accent">{{ t('lobby.justNow') }}</span>
+            }
+            @if (!mine) {
+              <button
+                type="button"
+                class="kick"
+                [disabled]="removing() === p.uid"
+                [attr.aria-label]="t('lobby.remove', { name: shown })"
+                [title]="t('lobby.remove', { name: shown })"
+                (click)="remove(p.uid)"
+              >
+                <app-icon name="x" [size]="16" [stroke]="2" />
+              </button>
             }
           </li>
         }

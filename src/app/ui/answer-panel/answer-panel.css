@@ -61,6 +61,7 @@ img {
 .accepted {
   font-size: 17px;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .accepted strong {
   font-weight: 700;
@@ -71,6 +72,7 @@ img {
   line-height: 1.55;
   white-space: pre-line;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 .foot {
   margin-top: 4px;

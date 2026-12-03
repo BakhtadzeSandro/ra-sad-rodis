@@ -18,6 +18,9 @@ header {
   align-items: center;
   gap: 4px;
 }
+app-demo-badge {
+  margin-right: 6px;
+}
 .leave {
   min-height: 44px;
   padding: 0 12px;

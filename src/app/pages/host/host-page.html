@@ -66,7 +66,14 @@
 
         @if (error(); as e) {
           <p class="drop-error" role="alert">
-            <app-icon name="warn" [stroke]="2" />{{ t(errKey(e)) }}
+            <app-icon name="warn" [stroke]="2" />
+            <span>
+              <strong class="drop-error-file">{{ e.name }}:</strong>
+              {{ t(errKey(e.kind)) }}
+              @if (file()) {
+                {{ t('err.kept') }}
+              }
+            </span>
           </p>
         }
 
@@ -246,6 +253,9 @@
                         <app-icon name="warn" [size]="14" [stroke]="2" />{{ t(warnKey(w)) }}
                       </li>
                     }
+                    @if (it.q.fileN !== undefined) {
+                      <li class="chip chip-quiet">{{ t('row.fileN', { n: it.q.fileN }) }}</li>
+                    }
                     @for (f of fields(it); track f) {
                       <li class="chip">
                         <app-icon name="check" [size]="14" [stroke]="2.25" />{{ t(f) }}
@@ -258,6 +268,11 @@
                     } @else if (it.q.handoutText) {
                       <li class="chip chip-paper">
                         <app-icon name="doc" [size]="14" />{{ t('handout.text') }}
+                      </li>
+                    }
+                    @if (it.a.answerImage) {
+                      <li class="chip">
+                        <app-icon name="image" [size]="14" />{{ t('answer.imageAlt') }}
                       </li>
                     }
                   </ul>
@@ -286,6 +301,11 @@
                           <span class="hidden-pill"
                             ><app-icon name="hidden" [size]="16" />{{ t('hide.value') }}</span
                           >
+                          @if (it.a.answerImage) {
+                            <span class="hidden-pill"
+                              ><app-icon name="image" [size]="16" />{{ t('answer.imageAlt') }}</span
+                            >
+                          }
                         }
                       </dd>
                     }
@@ -316,12 +336,14 @@
                           <ul class="sources">
                             @for (s of it.a.sources; track $index) {
                               <li>
-                                @if (isUrl(s)) {
-                                  <a [href]="s" target="_blank" rel="noopener noreferrer">{{
-                                    s
-                                  }}</a>
-                                } @else {
-                                  {{ s }}
+                                @for (part of linkify(s); track $index) {
+                                  @if (part.href; as href) {
+                                    <a [href]="href" target="_blank" rel="noopener noreferrer">{{
+                                      part.text
+                                    }}</a>
+                                  } @else {
+                                    {{ part.text }}
+                                  }
                                 }
                               </li>
                             }

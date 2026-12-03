@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Backend } from './backend';
 
 const TICK_MS = 250;
@@ -28,10 +28,17 @@ function startTicker(tick: () => void): () => void {
 @Injectable()
 export class Clock {
   private readonly backend = inject(Backend);
-  readonly now = signal(this.backend.now());
+  /** This device's own time at the last tick. */
+  private readonly ticked = signal(Date.now());
+  /**
+   * The correction is added on reading, not on ticking: the moment a device learns how wrong its
+   * clock is, every countdown must use it — a tick taken a moment earlier with the uncorrected time
+   * once showed players the answer 16 seconds early.
+   */
+  readonly now = computed(() => this.ticked() + this.backend.clockOffset());
 
   constructor() {
-    const stop = startTicker(() => this.now.set(this.backend.now()));
+    const stop = startTicker(() => this.ticked.set(Date.now()));
     inject(DestroyRef).onDestroy(stop);
   }
 }

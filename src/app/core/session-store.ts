@@ -17,6 +17,10 @@ const step = (c: Current) => `${c.n}:${c.phase}:${c.question.parts?.length ?? 0}
 
 const HEARTBEAT_MS = 30_000;
 const AUTO_RETRY_MS = 3000;
+/** How often to try again while this device's clock has not been measured yet. */
+const CLOCK_RETRY_MS = 2500;
+/** One more measurement soon after the first: the connection is warm by then, so it is sharper. */
+const CLOCK_REFINE_MS = 1500;
 /** Two missed heartbeats and a bit: after this long without a sign of life someone counts as away. */
 const AWAY_MS = 75_000;
 
@@ -43,6 +47,12 @@ export class SessionStore {
     return !!session && session.status !== 'lobby' && !this.isHost();
   });
 
+  /**
+   * false until this device's clock is known to agree with the server's. Device clocks are often
+   * minutes off, so until then nothing here trusts the time: no countdown, no "away", no reveal.
+   */
+  readonly clockReady = this.backend.clockSynced;
+
   /** false once the host has shown no sign of life for a while. Unknown counts as present. */
   readonly hostOnline = computed(() => {
     const host = this.players().find((p) => p.uid === this.session()?.hostUid);
@@ -50,8 +60,32 @@ export class SessionStore {
   });
 
   isOnline(player: Player): boolean {
-    return this.clock.now() - player.lastSeen < AWAY_MS;
+    return !this.clockReady() || this.clock.now() - player.lastSeen < AWAY_MS;
   }
+
+  /** People who typed a name somebody already has: the second gets 2, the third 3… */
+  readonly repeats = computed(() => {
+    const count = new Map<string, number>();
+    const nth = new Map<string, number>();
+    for (const p of this.players()) {
+      const key = p.name.trim().toLocaleLowerCase();
+      const n = (count.get(key) ?? 0) + 1;
+      count.set(key, n);
+      if (n > 1) nth.set(p.uid, n);
+    }
+    return nth;
+  });
+
+  /** Names as shown, so that namesakes can be told apart: "ანა", "ანა (2)". */
+  readonly names = computed(() => {
+    const repeats = this.repeats();
+    return new Map(
+      this.players().map((p) => {
+        const nth = repeats.get(p.uid);
+        return [p.uid, nth ? `${p.name} (${nth})` : p.name];
+      }),
+    );
+  });
 
   /** Length of the timer for what is on screen (a duplet / triplet part gets a share of it). */
   readonly seconds = computed(() => {
@@ -64,7 +98,8 @@ export class SessionStore {
     const session = this.session();
     const seconds = this.seconds();
     const startedAt = session?.current?.timerStartedAt;
-    if (session?.current?.phase !== 'timer' || startedAt == null) return seconds;
+    if (session?.current?.phase !== 'timer' || startedAt == null || !this.clockReady())
+      return seconds;
     const left = Math.ceil((startedAt + seconds * 1000 - this.clock.now()) / 1000);
     return Math.max(0, Math.min(seconds, left));
   });
@@ -96,8 +131,9 @@ export class SessionStore {
       this.stopPlayers();
     });
 
-    // Keep our player record fresh. Players only while their tab is visible; the host always,
-    // because the host's tab usually sits behind a voice call and must not look "away".
+    // Keep our player record fresh. The host always, because the host's tab usually sits behind a
+    // voice call and must not look "away". Players only in the lobby, where the host sees who is
+    // still there, and only while their tab is visible: during the game nobody looks at it.
     // Driven by the clock, which keeps ticking in background tabs.
     let lastBeat = Date.now();
     const beat = () => {
@@ -106,17 +142,42 @@ export class SessionStore {
       lastBeat = Date.now();
       void this.backend.heartbeat(id).catch(() => {});
     };
+    const watched = () =>
+      this.isHost() ||
+      (this.session()?.status === 'lobby' && document.visibilityState === 'visible');
     effect(() => {
       this.clock.now();
       if (Date.now() - lastBeat < HEARTBEAT_MS) return;
       untracked(() => {
-        if (this.isHost() || document.visibilityState === 'visible') beat();
+        if (watched()) beat();
       });
     });
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && Date.now() - lastBeat > 5000) beat();
+      if (watched() && Date.now() - lastBeat > 5000) beat();
     };
     addEventListener('visibilitychange', onVisible);
+
+    // The same write measures this device's clock against the server's. It needs our own record,
+    // so it starts as soon as we are in — and keeps trying, because the countdown and the
+    // automatic reveal both wait for it.
+    const joined = computed(() => this.state() === 'ready' && !!this.me());
+    const clockTry = signal(0);
+    let refined = false;
+    effect((onCleanup) => {
+      clockTry();
+      if (!joined() || this.session()?.status === 'ended') return;
+      const ready = this.clockReady();
+      if (ready && refined) return;
+      const timer = setTimeout(
+        () => {
+          refined = ready;
+          beat();
+          clockTry.update((n) => n + 1);
+        },
+        ready ? CLOCK_REFINE_MS : untracked(clockTry) ? CLOCK_RETRY_MS : 0,
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
 
     // Follow the player list — all of it, or just the host and ourselves (see `narrow`).
     // Only ids are read here, so a new question does not restart the listeners.
@@ -156,6 +217,9 @@ export class SessionStore {
       this.autoRetry();
       // between the parts of a duplet / triplet the host reads the next one; nothing is revealed
       if (hasMoreParts(session.current)) return;
+      // A clock that has not been measured may be minutes ahead: a host who reloads the page in the
+      // middle of the minute must not show everyone the answer on the strength of it.
+      if (!this.clockReady()) return;
       if (this.remaining() > 0 || this.busy() || this.autoRevealing) return;
       this.autoRevealing = true;
       untracked(() =>
@@ -229,8 +293,6 @@ export class SessionStore {
       this.session.set(first);
       this.unsubscribe = [this.backend.watchSession(id, (s) => this.session.set(s))];
       this.state.set('ready');
-      // lines this device's clock up with the server's, for the timer; fails harmlessly before joining
-      void this.backend.heartbeat(id).catch(() => {});
     } catch (err) {
       console.error(err);
       if (opening === this.opening) this.state.set('notFound');
@@ -263,6 +325,11 @@ export class SessionStore {
     if (id) await this.backend.leave(id);
   }
 
+  /** Host only: takes a player out of the session (a double entry, a stranger). */
+  async removePlayer(uid: string) {
+    await this.backend.removePlayer(this.requireId(), uid);
+  }
+
   // ── Host actions ─────────────────────────────────────────
   async setTimer(timer: TimerSettings) {
     const id = this.requireId();
@@ -280,10 +347,27 @@ export class SessionStore {
   }
 
   startTimer() {
-    return this.act(['question'], async () => ({
-      phase: 'timer',
-      timerStartedAt: this.backend.now(),
-    }));
+    return this.act(['question'], async () => {
+      // every screen counts down from this moment, so it has to be the server's time
+      for (let waited = 0; !this.clockReady() && waited < 4000; waited += 100)
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      if (!this.clockReady()) throw new Error('clock not measured yet');
+      return { phase: 'timer', timerStartedAt: this.backend.now() };
+    });
+  }
+
+  /** Stops a clock started by mistake: back to "the host is reading", ready to be started again. */
+  resetTimer() {
+    return this.act(['timer'], async () => ({ phase: 'question', timerStartedAt: null }));
+  }
+
+  /** Jumps straight to question n, whatever is on screen. */
+  goTo(n: number) {
+    return this.act(['question', 'timer', 'answer'], async (session, cur) =>
+      Number.isInteger(n) && n >= 1 && n <= session.total && n !== cur.n
+        ? this.publishQuestion(session, n)
+        : null,
+    );
   }
 
   /** Shows the answer to everyone — pressed by the host, or automatic when the time is up. */
@@ -330,12 +414,13 @@ export class SessionStore {
     );
   }
 
-  async finish() {
+  /** Ends the game after the last answer — or, with `early`, right now, wherever it stands. */
+  async finish(early = false) {
     const session = this.session();
     if (!session) throw new Error('no session');
     await this.track(() =>
       this.backend.updateSession(session.id, (s) =>
-        s.status === 'live' && s.current?.phase === 'answer' && s.current.n >= s.total
+        s.status === 'live' && (early || (s.current?.phase === 'answer' && s.current.n >= s.total))
           ? { status: 'ended', endedAt: this.backend.now(), playerCount: this.players().length }
           : null,
       ),

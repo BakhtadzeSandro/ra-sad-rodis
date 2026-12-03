@@ -15,6 +15,7 @@ import { Sound } from '../../../core/sound';
 import { I18n } from '../../../i18n/i18n';
 import { Icon } from '../../../ui/icon/icon';
 import { AnswerPanel } from '../../../ui/answer-panel/answer-panel';
+import { DemoBadge } from '../../../ui/demo-badge/demo-badge';
 import { LangSwitch } from '../../../ui/lang-switch/lang-switch';
 import { MinuteRing } from '../../../ui/minute-ring/minute-ring';
 import { Wordmark } from '../../../ui/wordmark/wordmark';
@@ -24,7 +25,7 @@ import { HostBar } from '../host-bar/host-bar';
 @Component({
   selector: 'app-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnswerPanel, HostBar, Icon, LangSwitch, MinuteRing, Wordmark],
+  imports: [AnswerPanel, DemoBadge, HostBar, Icon, LangSwitch, MinuteRing, Wordmark],
   styleUrl: './game.css',
   templateUrl: './game.html',
 })
@@ -43,10 +44,13 @@ export class Game {
   protected readonly remaining = this.store.remaining;
 
   protected readonly showRing = computed(() => this.timerOn() && this.phase() !== 'answer');
-  protected readonly running = computed(() => this.phase() === 'timer');
+  /** The clock is on, but this device has not yet learnt the exact time (a moment after loading). */
+  protected readonly syncing = computed(() => this.phase() === 'timer' && !this.store.clockReady());
+  protected readonly running = computed(() => this.phase() === 'timer' && !this.syncing());
   protected readonly hot = computed(() => this.running() && this.remaining() <= 10);
 
   protected readonly caption = computed(() => {
+    if (this.syncing()) return this.t('session.loading');
     if (!this.running()) return this.t('timer.reading');
     if (this.remaining() === 0) return this.t('timer.over');
     if (this.hot()) return this.t('timer.last10');
@@ -82,6 +86,14 @@ export class Game {
   protected readonly answerImage = signal<string | null>(null);
 
   constructor() {
+    // browsers (iPhones above all) play nothing until the page has been touched once
+    const unlock = () => this.soundOn() && this.sound.unlock();
+    addEventListener('pointerdown', unlock);
+    addEventListener('keydown', unlock);
+    inject(DestroyRef).onDestroy(() => {
+      removeEventListener('pointerdown', unlock);
+      removeEventListener('keydown', unlock);
+    });
     this.cueTimer();
     this.keepAwake();
     this.loadImage(

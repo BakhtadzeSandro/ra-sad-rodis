@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, untracked } from '@angular/core';
 import { FirebaseApp, initializeApp } from 'firebase/app';
 import { ReCaptchaEnterpriseProvider, initializeAppCheck } from 'firebase/app-check';
 import { User as AuthUser, getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
@@ -11,7 +11,6 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getDocFromServer,
   getDocs,
   query,
   where,
@@ -28,6 +27,7 @@ import { appCheckSiteKey, firebaseConfig } from './firebase-config';
 import { Player, Session, User } from './models';
 import { ParsedAnswer, ParsedPack, ParsedQuestion } from './parse-pack';
 import { randomCode } from './local-backend';
+import { stored } from './storage';
 
 /** One batch stays well under Firestore's 10 MB request limit even when questions carry images. */
 const BATCH_BYTES = 3_000_000;
@@ -37,6 +37,16 @@ const DAY = 24 * 60 * 60 * 1000;
 /** How long data is kept before the host's browser deletes it on a later visit. */
 const SESSION_DAYS = 7;
 const PACK_DAYS = 30;
+
+/** How long to wait for the server's copy of our own record when measuring the clock. */
+const STAMP_WAIT_MS = 8000;
+/** After this many measurements the clock is left alone. */
+const CLOCK_SAMPLES = 5;
+/**
+ * A measurement can be wrong by half its round trip. One that took longer than this — a write
+ * that sat in the queue while the device was offline, say — tells too little to be used.
+ */
+const MAX_TRIP_MS = 5000;
 
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -49,7 +59,7 @@ function withAppCheck(app: FirebaseApp): FirebaseApp {
   // or — once App Check is enforced — with a debug token from the Firebase console, saved in
   // this browser:  localStorage.setItem('rsr:appcheck-debug', '<token>')
   if (['localhost', '127.0.0.1'].includes(location.hostname)) {
-    const debugToken = localStorage.getItem('rsr:appcheck-debug');
+    const debugToken = stored('rsr:appcheck-debug');
     if (!debugToken) return app;
     (self as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
   }
@@ -93,9 +103,15 @@ export class FirebaseBackend extends Backend {
   private readonly _user = signal<User | null | undefined>(undefined);
   readonly user = this._user.asReadonly();
 
-  /** Server clock minus this device's clock, in ms. Measured on the first write that allows it. */
-  private offset = 0;
-  private synced = false;
+  /** Server clock minus this device's clock, in ms — from the quickest round trip so far. */
+  private readonly offset = signal(0);
+  readonly clockOffset = this.offset.asReadonly();
+  private bestTrip = Infinity;
+  private samples = 0;
+  private readonly _clockSynced = signal(false);
+  readonly clockSynced = this._clockSynced.asReadonly();
+  /** Writes to our own record go one at a time, so each clock reading belongs to one write. */
+  private stamping: Promise<unknown> = Promise.resolve();
 
   constructor() {
     super();
@@ -110,7 +126,7 @@ export class FirebaseBackend extends Backend {
   }
 
   now() {
-    return Date.now() + this.offset;
+    return Date.now() + untracked(this.offset);
   }
 
   // ── Packs ────────────────────────────────────────────────
@@ -299,27 +315,30 @@ export class FirebaseBackend extends Backend {
   async join(sessionId: string, name: string) {
     const ref = this.playerRef(sessionId);
     const existing = await getDoc(ref);
-    const sent = Date.now();
-    await setDoc(
-      ref,
-      {
-        name,
-        lastSeen: serverTimestamp(),
-        ...(existing.exists() ? {} : { joinedAt: serverTimestamp() }),
-      },
-      { merge: true },
+    await this.stamp(ref, () =>
+      setDoc(
+        ref,
+        {
+          name,
+          lastSeen: serverTimestamp(),
+          ...(existing.exists() ? {} : { joinedAt: serverTimestamp() }),
+        },
+        { merge: true },
+      ),
     );
-    await this.syncClock(sessionId, sent);
   }
 
   async heartbeat(sessionId: string) {
-    const sent = Date.now();
-    await updateDoc(this.playerRef(sessionId), { lastSeen: serverTimestamp() });
-    await this.syncClock(sessionId, sent);
+    const ref = this.playerRef(sessionId);
+    await this.stamp(ref, () => updateDoc(ref, { lastSeen: serverTimestamp() }));
   }
 
   async leave(sessionId: string) {
     await deleteDoc(this.playerRef(sessionId));
+  }
+
+  async removePlayer(sessionId: string, uid: string) {
+    await deleteDoc(doc(this.db, 'sessions', sessionId, 'players', uid));
   }
 
   watchPlayers(sessionId: string, cb: (players: Player[]) => void) {
@@ -345,22 +364,53 @@ export class FirebaseBackend extends Backend {
   }
 
   /**
-   * Our own "last seen" was just stamped by the server. Comparing it with this device's clock
-   * at the middle of the round trip gives the offset that keeps every timer in step.
+   * Writes our own record, whose "last seen" the server stamps with its own time. Comparing that
+   * stamp with this device's clock at the middle of the round trip gives the offset that keeps
+   * every timer in step. A quicker round trip later on gives a better reading and replaces it.
    */
-  private async syncClock(sessionId: string, sent: number) {
-    if (this.synced) return;
-    const received = Date.now();
-    try {
-      const snap = await getDocFromServer(this.playerRef(sessionId));
-      const lastSeen = snap.data()?.['lastSeen'];
-      if (lastSeen instanceof Timestamp) {
-        this.offset = lastSeen.toMillis() - (sent + received) / 2;
-        this.synced = true;
-      }
-    } catch {
-      // not worth failing a join over; the next heartbeat tries again
-    }
+  private stamp(ref: DocumentReference, write: () => Promise<void>): Promise<void> {
+    const run = async () => {
+      const sent = Date.now();
+      await write();
+      const trip = Date.now() - sent;
+      if (trip > MAX_TRIP_MS || trip >= this.bestTrip || this.samples >= CLOCK_SAMPLES) return;
+      const stamped = await this.serverStamp(ref);
+      if (stamped === null) return;
+      this.samples++;
+      this.bestTrip = trip;
+      // both at once: whoever sees "measured" must already be counting with the measured time
+      this.offset.set(stamped - (sent + trip / 2));
+      this._clockSynced.set(true);
+    };
+    const done = this.stamping.then(run, run);
+    this.stamping = done.catch(() => {});
+    return done;
+  }
+
+  /**
+   * The time the server put on our record. Right after a write the browser still shows its own
+   * guess on top of the server's copy; this waits for the copy that really came from the server.
+   */
+  private serverStamp(ref: DocumentReference): Promise<number | null> {
+    return new Promise((resolve) => {
+      let stop = () => {};
+      const done = (value: number | null) => {
+        clearTimeout(timer);
+        stop();
+        resolve(value);
+      };
+      const timer = setTimeout(() => done(null), STAMP_WAIT_MS);
+      stop = onSnapshot(
+        ref,
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
+          const lastSeen = snap.data()?.['lastSeen'];
+          done(lastSeen instanceof Timestamp ? lastSeen.toMillis() : null);
+        },
+        () => done(null),
+      );
+    });
   }
 
   private playerRef(sessionId: string) {

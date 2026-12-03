@@ -205,6 +205,19 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
   gap: 8px;
+  align-content: start;
+  /* a big room scrolls inside the panel, so "Start" never ends up screens below */
+  max-height: 412px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* side by side with the invite panel, the list takes whatever height that panel gives it */
+@media (min-width: 1160px) {
+  .players {
+    flex: 1 1 0;
+    min-height: 232px;
+    max-height: none;
+  }
 }
 .players li {
   display: flex;
@@ -250,6 +263,34 @@ h2 {
 }
 .tag.accent {
   color: var(--accent);
+}
+.nth {
+  flex: none;
+  margin-left: -6px;
+  color: var(--muted);
+}
+.kick {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: -4px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--faint);
+}
+.tag + .kick {
+  margin-left: -4px;
+}
+.pname + .kick,
+.nth + .kick {
+  margin-left: auto;
+}
+.kick:hover:not(:disabled) {
+  background: var(--panel);
+  color: var(--hot-text);
 }
 .players li.away .avatar,
 .players li.away .pname {

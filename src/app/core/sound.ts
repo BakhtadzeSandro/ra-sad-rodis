@@ -29,6 +29,19 @@ export class Sound {
     if (on) this.play('warn');
   }
 
+  /**
+   * Call from a tap or a key press: browsers let a page make sound only after one, so without
+   * this the first automatic signal of the game would be silent.
+   */
+  unlock() {
+    try {
+      const ctx = (this.ctx ??= new AudioContext());
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    } catch {
+      /* no audio on this device */
+    }
+  }
+
   play(kind: 'warn' | 'end') {
     try {
       const ctx = (this.ctx ??= new AudioContext());

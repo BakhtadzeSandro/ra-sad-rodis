@@ -10,6 +10,11 @@ header {
   justify-content: space-between;
   gap: 10px 24px;
 }
+.right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .id {
   display: flex;
   align-items: center;

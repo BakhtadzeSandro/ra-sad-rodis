@@ -1,0 +1,39 @@
+:host {
+  display: inline-flex;
+}
+/* outside demo mode there is nothing here, and no gap either */
+:host(:empty) {
+  display: none;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--line-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.short {
+  display: none;
+}
+/* a phone's header has no room for two words */
+@media (max-width: 720px) {
+  .badge {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}

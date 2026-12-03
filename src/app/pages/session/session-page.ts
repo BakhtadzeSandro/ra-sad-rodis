@@ -12,6 +12,7 @@ import {
 import { Clock } from '../../core/clock';
 import { hostKeyFromHash } from '../../core/host-key';
 import { SessionStore } from '../../core/session-store';
+import { stored } from '../../core/storage';
 import { I18n } from '../../i18n/i18n';
 import { cleanCode } from '../../ui/code-input/code-input';
 import { StatusBanner } from '../../ui/status-banner/status-banner';
@@ -70,9 +71,17 @@ export class SessionPage {
     const update = () => this.offline.set(!navigator.onLine);
     addEventListener('online', update);
     addEventListener('offline', update);
+    // Closing the host's tab by accident stops the game for everyone: ask first.
+    const confirmLeave = (e: BeforeUnloadEvent) => {
+      if (!this.store.isHost() || this.store.session()?.status !== 'live') return;
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    addEventListener('beforeunload', confirmLeave);
     inject(DestroyRef).onDestroy(() => {
       removeEventListener('online', update);
       removeEventListener('offline', update);
+      removeEventListener('beforeunload', confirmLeave);
     });
 
     effect(() => {
@@ -81,7 +90,7 @@ export class SessionPage {
         // a host link carries its key after "#"; take it out of the address bar straight away
         const key = hostKeyFromHash(location.hash);
         if (key) history.replaceState(history.state, '', location.pathname + location.search);
-        const name = localStorage.getItem('rsr:name') || this.t('host.name');
+        const name = stored('rsr:name') || this.t('host.name');
         void this.store.open(code, key ? { key, name } : undefined);
       });
     });

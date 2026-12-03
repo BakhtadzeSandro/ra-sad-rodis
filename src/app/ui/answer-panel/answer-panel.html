@@ -24,17 +24,19 @@
   <p class="comment">{{ a.comment }}</p>
 }
 
-@if (a.sources.length || a.author) {
+@if (sources().length || a.author) {
   <div class="foot">
-    @if (a.sources.length) {
+    @if (sources().length) {
       <p class="foot-label">{{ t('field.sources') }}</p>
       <ul>
-        @for (s of a.sources; track $index) {
+        @for (source of sources(); track $index) {
           <li>
-            @if (isUrl(s)) {
-              <a [href]="s" target="_blank" rel="noopener noreferrer">{{ s }}</a>
-            } @else {
-              {{ s }}
+            @for (part of source; track $index) {
+              @if (part.href; as href) {
+                <a [href]="href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+              } @else {
+                {{ part.text }}
+              }
             }
           </li>
         }

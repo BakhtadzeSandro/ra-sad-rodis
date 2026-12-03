@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import mammoth from 'mammoth';
 import { htmlToParas } from './docx';
 import { existsSync } from 'node:fs';
-import { ParsedPack, parsePack, splitBlitz } from './parse-pack';
+import { LINK_CLOSE, LINK_OPEN, ParsedPack, parsePack, splitBlitz } from './parse-pack';
 
 const FIXTURE = 'fixtures/sample-pack.docx';
 
@@ -94,17 +94,242 @@ describe('parsePack — rules', () => {
     expect(pack.items.map((it) => it.warnings)).toEqual([['noAnswer'], ['gap']]);
   });
 
-  it('accepts "N. text" on one line but not inside sources', () => {
+  it('accepts "N. text" on one line, and keeps numbered sources out of the count', () => {
     const pack = parsePack(
       p('T', '1. q one', 'პასუხი: a', 'წყარო:', '1. s', '2. s', '2. q two', 'პასუხი: b'),
     );
-    expect(pack.items.length).toBe(1);
-    expect(pack.items[0].a.sources.length).toBe(3);
+    expect(pack.items.map((it) => it.q.text)).toEqual(['q one', 'q two']);
+    expect(pack.items[0].a.sources).toEqual(['s', 's']);
+    expect(pack.items.map((it) => it.a.answer)).toEqual(['a', 'b']);
   });
 
   it('starts the next question on a bare number even after sources', () => {
     const pack = parsePack(p('T', '1. q one', 'პასუხი: a', 'წყარო: s', '2.', 'q two', 'პასუხი: b'));
     expect(pack.items.length).toBe(2);
+  });
+});
+
+/** Each of these used to put a later answer on screen together with an earlier one. */
+describe('parsePack — one answer per question, whatever the numbering', () => {
+  const p = (...lines: string[]) => lines.map((text) => ({ text, images: [] as string[] }));
+  const block = (n: string, tail = 'ავტორი: x') => [`${n} q${n}`, `პასუხი: a${n}`, tail];
+  const answers = (pack: ParsedPack) => pack.items.map((it) => it.a.answer);
+  const flat = (...groups: string[][]) => p('T', ...groups.flat());
+
+  it('"N. text" numbering when every question ends with its source', () => {
+    const pack = parsePack(
+      flat(block('1.', 'წყარო: s'), block('2.', 'წყარო: s'), block('3.', 'წყარო: s')),
+    );
+    expect(answers(pack)).toEqual(['a1.', 'a2.', 'a3.']);
+    expect(pack.items.every((it) => it.a.sources.length === 1)).toBe(true);
+  });
+
+  it('a skipped number', () => {
+    const pack = parsePack(flat(block('1.'), block('2.'), block('4.'), block('5.')));
+    expect(answers(pack)).toEqual(['a1.', 'a2.', 'a4.', 'a5.']);
+    expect(pack.items.map((it) => it.warnings)).toEqual([[], [], ['gap'], []]);
+    expect(pack.items.map((it) => it.q.n)).toEqual([1, 2, 3, 4]);
+    expect(pack.items.map((it) => it.q.fileN)).toEqual([undefined, undefined, 4, 5]);
+  });
+
+  it('a repeated number', () => {
+    const pack = parsePack(
+      p('T', '1.', 'q', 'პასუხი: a', '2.', 'q', 'პასუხი: b', '2.', 'q', 'პასუხი: c'),
+    );
+    expect(answers(pack)).toEqual(['a', 'b', 'c']);
+    expect(pack.items[2].warnings).toEqual(['order']);
+  });
+
+  it('two tours in one file, each numbered from 1', () => {
+    const tour = ['1.', 'q', 'პასუხი: a', 'ავტორი: x', '2.', 'q', 'პასუხი: b', 'ავტორი: x'];
+    const pack = parsePack(p('T', 'I ტური', ...tour, 'II ტური', ...tour));
+    expect(answers(pack)).toEqual(['a', 'b', 'a', 'b']);
+    expect(pack.items.flatMap((it) => it.warnings)).toEqual([]);
+    expect(pack.items[1].a.author).toBe('x'); // the tour heading is not part of the author
+    expect(pack.subtitle).toBe('I ტური');
+  });
+
+  it('a file that starts at 13, and a warm-up question numbered 0', () => {
+    expect(parsePack(flat(block('13.'), block('14.'))).items.length).toBe(2);
+    const pack = parsePack(p('T', '0.', 'warm-up', 'პასუხი: z', '1.', 'q', 'პასუხი: a'));
+    expect(pack.title).toBe('T');
+    expect(pack.subtitle).toBeUndefined();
+    expect(answers(pack)).toEqual(['z', 'a']);
+  });
+
+  it('a date or a decimal at the start of a line is not a question number', () => {
+    const pack = parsePack(
+      p(
+        'T',
+        '01.11.2025',
+        '1.',
+        '2.5 million people live there.',
+        'პასუხი: a',
+        '2.',
+        'q',
+        'პასუხი: b',
+      ),
+    );
+    expect(pack.title).toBe('T');
+    expect(pack.items[0].q.text).toBe('2.5 million people live there.');
+    expect(answers(pack)).toEqual(['a', 'b']);
+  });
+
+  it('numbered lists in a handout, a comment and the parts of a triplet', () => {
+    const pack = parsePack(
+      p(
+        ...['T', '1.', '[დასარიგებელი მასალა:', '1. x', '2. y', '3. z]', 'q', 'პასუხი: a'],
+        ...['კომენტარი: three reasons:', '1. one', '2. two', '3. three'],
+        ...['2.', 'ტრიპლეტი.', '1. first', '2. second', '3. third', 'პასუხი: b'],
+        ...['3.', 'q', 'პასუხი: c'],
+      ),
+    );
+    expect(answers(pack)).toEqual(['a', 'b', 'c']);
+    expect(pack.items[0].q.handoutText).toBe('1. x\n2. y\n3. z');
+    expect(pack.items[0].a.comment).toBe('three reasons:\n1. one\n2. two\n3. three');
+    expect(pack.items[1].q.blitz?.parts).toHaveLength(3);
+  });
+
+  it('other ways of writing the number', () => {
+    for (const style of [
+      ['კითხვა 1', 'კითხვა 2'],
+      ['კითხვა №1.', 'კითხვა №2.'],
+      ['1)', '2)'],
+      ['1 .', '№2.'],
+    ]) {
+      const pack = parsePack(p('T', style[0], 'q', 'პასუხი: a', style[1], 'q', 'პასუხი: b'));
+      expect(answers(pack), style.join(' / ')).toEqual(['a', 'b']);
+      expect(pack.items.map((it) => it.q.text)).toEqual(['q', 'q']);
+    }
+  });
+
+  it('a line under the number that only looks like another number', () => {
+    const pack = parsePack(
+      p(
+        'T',
+        '1.',
+        'კითხვა 1',
+        'პასუხი: a',
+        '2.',
+        'q',
+        'პასუხი:',
+        '3.',
+        'კომენტარი: c',
+        '3.',
+        'q',
+        'პასუხი: c',
+      ),
+    );
+    expect(pack.items.map((it) => it.q.text)).toEqual(['კითხვა 1', 'q', 'q']);
+    expect(answers(pack)).toEqual(['a', '3.', 'c']);
+  });
+
+  it('"N." with "კითხვა N" under it, from the first question to the last', () => {
+    const lines = ['T'];
+    for (let n = 1; n <= 6; n++) lines.push(`${n}.`, `კითხვა ${n}`, `პასუხი: a${n}`);
+    const pack = parsePack(p(...lines));
+    expect(pack.items.map((it) => it.q.text)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `კითხვა ${n}`));
+    expect(answers(pack)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `a${n}`));
+    expect(pack.items.flatMap((it) => it.warnings)).toEqual([]);
+  });
+
+  it('numbers that Word adds itself', () => {
+    const own = (text: string) => ({ text, images: [] as string[], numbered: 1 });
+    const pack = parsePack([
+      ...p('T'),
+      own('q one'),
+      ...p('პასუხი: a', 'წყარო: s'),
+      own('q two'),
+      ...p('პასუხი: b'),
+    ]);
+    expect(pack.items.map((it) => it.q.text)).toEqual(['q one', 'q two']);
+    expect(answers(pack)).toEqual(['a', 'b']);
+  });
+
+  it('flags two answers under one number when nothing tells the questions apart', () => {
+    const [it1] = parsePack(p('T', '1.', 'q', 'პასუხი: a', 'another question', 'პასუხი: b')).items;
+    expect(it1.warnings).toEqual(['twoAnswers']);
+  });
+});
+
+describe('parsePack — labels as people really type them', () => {
+  const p = (...lines: string[]) => lines.map((text) => ({ text, images: [] as string[] }));
+  const one = (...lines: string[]) => parsePack(p('T', '1.', 'question', ...lines)).items[0];
+
+  it('reads the answer whatever follows the word', () => {
+    for (const line of [
+      'პასუხი - secret',
+      'პასუხი. secret',
+      'პასუხი：secret',
+      '- პასუხი: secret',
+      'პასუხები: secret',
+      'Answer: secret',
+      'Ответ: secret',
+    ]) {
+      const it1 = one(line);
+      expect(it1.a.answer, line).toBe('secret');
+      expect(JSON.stringify(it1.q), line).not.toContain('secret');
+    }
+    expect(one('პასუხი', 'secret').a.answer).toBe('secret');
+  });
+
+  it('keeps the answers of a duplet apart, however they are given', () => {
+    expect(one('პასუხი 1: x', 'პასუხი 2: y').a.answer).toBe('1. x\n2. y');
+    const [it1] = parsePack(
+      p('T', '1.', 'დუპლეტი.', 'ა. first', 'პასუხი: x', 'ბ. second', 'პასუხი: y', 'კომენტარი: c'),
+    ).items;
+    expect(it1.q.blitz?.parts).toEqual(['ა. first', 'ბ. second']);
+    expect(it1.a.answer).toBe('ა. x\nბ. y');
+    expect(it1.a.comment).toBe('c');
+    expect(it1.warnings).toEqual([]);
+  });
+
+  it('takes an answer written on the question line out of the question, and says so', () => {
+    const [it1] = parsePack(p('T', '1.', 'What is it? პასუხი: secret')).items;
+    expect(it1.q.text).toBe('What is it?');
+    expect(it1.a.answer).toBe('secret');
+    expect(it1.warnings).toEqual(['answerInText']);
+  });
+
+  it('does not take a label word in running text for a label', () => {
+    const it1 = one('წყარო - a spring in the hills', 'პასუხი 5 letters long', 'პასუხი: a');
+    expect(it1.q.text).toBe('question\nწყარო - a spring in the hills\nპასუხი 5 letters long');
+    expect(it1.a.answer).toBe('a');
+  });
+
+  it('reads the short handout label', () => {
+    expect(one('[დასარიგებელი: a quote]', 'პასუხი: a').q.handoutText).toBe('a quote');
+    expect(one('დასარიგებელი: a quote', 'პასუხი: a').q.handoutText).toBe('a quote');
+  });
+
+  it('keeps every picture and every part of a long blitz', () => {
+    const paras = [
+      ...p('T', '1.'),
+      { text: '', images: ['data:a', 'data:b'] },
+      ...p('question', 'პასუხი: a'),
+    ];
+    const [it1] = parsePack(paras).items;
+    expect(it1.q.handoutImages).toEqual(['data:a', 'data:b']);
+    expect(it1.warnings).toEqual(['manyImages']);
+    expect(splitBlitz('ბლიცი\nა. 1\nბ. 2\nგ. 3\nდ. 4\nე. 5')?.parts).toHaveLength(5);
+  });
+
+  it('keeps the address of a linked word in the sources, and nowhere else', () => {
+    const link = `${LINK_OPEN}https://example.com/x${LINK_CLOSE}`;
+    const it1 = parsePack(p('T', '1.', `question${link}`, 'პასუხი: a', `წყარო: Wikipedia${link}`))
+      .items[0];
+    expect(it1.q.text).toBe('question');
+    expect(it1.a.sources).toEqual(['Wikipedia', 'https://example.com/x']);
+  });
+
+  it('leaves a stray line between two questions out of the author', () => {
+    const [it1, it2] = parsePack(
+      p('T', '1.', 'q', 'პასუხი: a', 'ავტორი: x', '', 'break, 10 minutes', '2.', 'q', 'პასუხი: b'),
+    ).items;
+    expect(it1.a.author).toBe('x');
+    expect(it2.a.answer).toBe('b');
+    const [wrapped] = parsePack(p('T', '1.', 'q', 'პასუხი: a', 'ავტორები: x, y და', 'z')).items;
+    expect(wrapped.a.author).toBe('x, y და\nz');
   });
 });
 

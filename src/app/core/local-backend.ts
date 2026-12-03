@@ -34,6 +34,10 @@ export class LocalBackend extends Backend {
     uid: tabUid(),
   }).asReadonly();
 
+  /** Every tab shares this device's clock: there is nothing to line up. */
+  readonly clockSynced = signal(true).asReadonly();
+  readonly clockOffset = signal(0).asReadonly();
+
   private readonly listeners = new Map<string, Set<() => void>>();
 
   constructor() {
@@ -150,6 +154,12 @@ export class LocalBackend extends Backend {
 
   async leave(sessionId: string) {
     this.remove(`player:${sessionId}:${this.uid}`);
+  }
+
+  async removePlayer(sessionId: string, uid: string) {
+    if (this.read<Session>(`session:${sessionId}`)?.hostUid !== this.uid)
+      throw new Error('only the host can remove a player');
+    this.remove(`player:${sessionId}:${uid}`);
   }
 
   watchPlayers(sessionId: string, cb: (players: Player[]) => void) {

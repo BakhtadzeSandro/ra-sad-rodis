@@ -12,8 +12,11 @@ import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { Backend } from '../../core/backend';
 import { newHostKey, rememberHostKey } from '../../core/host-key';
+import { linkify } from '../../core/links';
 import { NAME_MAX } from '../../core/models';
 import type { ParsedItem, ParsedPack, Warning } from '../../core/parse-pack';
+import { reloadIfStale } from '../../core/stale';
+import { remember, stored } from '../../core/storage';
 import { I18n, Key } from '../../i18n/i18n';
 import { Icon } from '../../ui/icon/icon';
 import { SiteHeader } from '../../ui/site-header/site-header';
@@ -25,7 +28,6 @@ type UploadError = 'doc' | 'type' | 'tooBig' | 'noQuestions' | 'failed';
 const MAX_FILE = 20 * 1024 * 1024;
 const MIN_READING_MS = 450; // long enough that the loader never just flashes
 const PREVIEW_ROWS = 8;
-const URL_RE = /^https?:\/\/\S+$/;
 
 const NAME_KEY = 'rsr:name';
 
@@ -53,7 +55,8 @@ export class HostPage {
   protected readonly file = signal<{ name: string; size: string; at: Date } | null>(null);
   /** File name while a file is being read. */
   protected readonly reading = signal<string | null>(null);
-  protected readonly error = signal<UploadError | null>(null);
+  /** Why the last file was turned down, and which file that was. */
+  protected readonly error = signal<{ kind: UploadError; name: string } | null>(null);
   protected readonly dragging = signal(false);
 
   protected readonly showAll = signal(false);
@@ -64,7 +67,7 @@ export class HostPage {
   protected readonly creating = signal(false);
   protected readonly createError = signal<'pack.createErr' | null>(null);
   /** How the host appears in the player list; shared with the join form's saved name. */
-  protected readonly hostName = signal(localStorage.getItem(NAME_KEY) ?? '');
+  protected readonly hostName = signal(stored(NAME_KEY) ?? '');
   protected readonly nameMax = NAME_MAX;
   private saved?: { pack: ParsedPack; title: string; id: string };
   protected readonly skeletonRows = [0, 1, 2, 3, 4];
@@ -155,10 +158,11 @@ export class HostPage {
   }
 
   private async load(file: File) {
+    const fail = (kind: UploadError) => this.error.set({ kind, name: file.name });
     const ext = file.name.split('.').pop()?.toLowerCase();
-    if (ext === 'doc') return this.error.set('doc');
-    if (ext !== 'docx') return this.error.set('type');
-    if (file.size > MAX_FILE) return this.error.set('tooBig');
+    if (ext === 'doc') return fail('doc');
+    if (ext !== 'docx') return fail('type');
+    if (file.size > MAX_FILE) return fail('tooBig');
 
     const token = ++this.readToken;
     const started = performance.now();
@@ -170,6 +174,8 @@ export class HostPage {
       pack = await readDocx(file);
     } catch (err) {
       console.error(err);
+      // the site was updated while this page was open: the reader is fetched again with the page
+      if (reloadIfStale(err)) return;
     }
     await new Promise((r) =>
       setTimeout(r, Math.max(0, MIN_READING_MS - (performance.now() - started))),
@@ -177,8 +183,8 @@ export class HostPage {
     if (token !== this.readToken) return; // a newer file replaced this one
 
     this.reading.set(null);
-    if (!pack) return this.error.set('failed');
-    if (!pack.items.length) return this.error.set('noQuestions');
+    if (!pack) return fail('failed');
+    if (!pack.items.length) return fail('noQuestions');
 
     this.pack.set(pack);
     this.file.set({ name: file.name, size: formatSize(file.size), at: new Date() });
@@ -222,7 +228,7 @@ export class HostPage {
       });
       // the host plays too, so they are in the player list from the start
       const typed = this.hostName().trim().slice(0, NAME_MAX);
-      if (typed) localStorage.setItem(NAME_KEY, typed);
+      if (typed) remember(NAME_KEY, typed);
       const hostName = typed || this.t('host.name');
       await this.backend.join(session.id, hostName);
       // housekeeping: this browser's packs and sessions from long ago
@@ -243,7 +249,7 @@ export class HostPage {
   }
 
   protected readonly pad = pad;
-  protected readonly isUrl = (s: string) => URL_RE.test(s);
+  protected readonly linkify = linkify;
   protected readonly errKey = (e: UploadError) => `err.${e}` as Key;
   protected readonly warnKey = (w: Warning) => `warn.${w}` as Key;
   protected readonly warnHelpKey = (w: Warning) => `warn.${w}.help` as Key;

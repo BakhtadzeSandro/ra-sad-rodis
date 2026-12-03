@@ -100,6 +100,8 @@ function check(name, pass, detail = '') {
     await page.setViewport({ width, height });
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(String(e)));
+    // the host's tab asks before it is closed or reloaded in the middle of a game
+    page.on('dialog', (d) => void d.accept().catch(() => {}));
     return page;
   };
   const text = (page, sel) =>
@@ -155,7 +157,7 @@ function check(name, pass, detail = '') {
 
   // ── player joins by link ──
   const player = await open(390, 844);
-  await player.goto(`${site.base}/s/${code}`, { waitUntil: 'networkidle0' });
+  await player.goto(`${site.base}/s/${code}?demo=1`, { waitUntil: 'networkidle0' });
   await player.waitForSelector('app-join-page');
   await player.type('#nm', 'ნინო');
   await player.keyboard.press('Enter');
@@ -228,7 +230,9 @@ function check(name, pass, detail = '') {
     if (n === Math.ceil(total / 2)) {
       // ── the host's device "dies": another one takes over with the host link ──
       const rescue = await open(1280, 800);
-      await rescue.goto(`${site.base}/s/${code}#host=${hostKey}`, { waitUntil: 'networkidle0' });
+      await rescue.goto(`${site.base}/s/${code}?demo=1#host=${hostKey}`, {
+        waitUntil: 'networkidle0',
+      });
       await rescue.waitForSelector('app-host-bar', { timeout: 15000 });
       check('the host link gives another device control', true);
       check('the key is removed from the address bar', !rescue.url().includes('#'));
@@ -236,7 +240,7 @@ function check(name, pass, detail = '') {
       await host.waitForFunction(() => !document.querySelector('app-host-bar'), { timeout: 15000 });
       check('the old device no longer has control', true);
       const stranger = await open(1280, 800);
-      await stranger.goto(`${site.base}/s/${code}#host=${'0'.repeat(32)}`, {
+      await stranger.goto(`${site.base}/s/${code}?demo=1#host=${'0'.repeat(32)}`, {
         waitUntil: 'networkidle0',
       });
       await stranger.waitForSelector('app-join-page', { timeout: 15000 });

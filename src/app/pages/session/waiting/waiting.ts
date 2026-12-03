@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 import { initial } from '../../../core/names';
 import { SessionStore } from '../../../core/session-store';
 import { I18n } from '../../../i18n/i18n';
+import { DemoBadge } from '../../../ui/demo-badge/demo-badge';
 import { Icon } from '../../../ui/icon/icon';
 import { LangSwitch } from '../../../ui/lang-switch/lang-switch';
 import { MinuteRing } from '../../../ui/minute-ring/minute-ring';
@@ -22,7 +23,7 @@ const STACK = 6;
 @Component({
   selector: 'app-waiting',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, LangSwitch, MinuteRing, Wordmark],
+  imports: [DemoBadge, Icon, LangSwitch, MinuteRing, Wordmark],
   styleUrl: './waiting.css',
   templateUrl: './waiting.html',
 })

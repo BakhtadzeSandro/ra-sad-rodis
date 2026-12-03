@@ -18,6 +18,9 @@
       >{{ hint() }}</span
     >
     <span class="only">{{ t('hostbar.only') }}</span>
+    @if (!ended()) {
+      <span class="only keys"><kbd>Space</kbd>{{ t('hostbar.keys') }}</span>
+    }
   </div>
 
   <div class="actions">
@@ -32,6 +35,62 @@
         }
       </button>
     } @else {
+      <div class="more">
+        <button
+          type="button"
+          class="hb icon"
+          aria-haspopup="true"
+          [attr.aria-expanded]="menu()"
+          [attr.aria-label]="t('hostbar.more')"
+          [title]="t('hostbar.more')"
+          (click)="toggleMenu()"
+        >
+          <app-icon name="more" [size]="20" [stroke]="2.5" />
+        </button>
+        @if (menu()) {
+          <div class="menu" role="group" [attr.aria-label]="t('hostbar.more')">
+            @if (phase() === 'timer') {
+              <button type="button" class="item" [disabled]="busy" (click)="run('resetTimer')">
+                <app-icon name="reset" />{{ t('hostbar.resetTimer') }}
+              </button>
+            }
+            @if (total() > 1) {
+              <form class="jump" novalidate (submit)="jump($event, to.value)">
+                <label for="hbto">{{ t('hostbar.goTo') }}</label>
+                <input
+                  #to
+                  id="hbto"
+                  class="input mono"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  [max]="total()"
+                  [placeholder]="'1–' + total()"
+                />
+                <button type="submit" class="item go" [disabled]="busy">
+                  {{ t('hostbar.go') }}
+                </button>
+              </form>
+            }
+            @if (confirmEnd()) {
+              <div class="confirm" role="alert">
+                <p>{{ t('hostbar.endConfirm') }}</p>
+                <button type="button" class="item danger" (click)="endNow()">
+                  <app-icon name="flag" />{{ t('hostbar.endYes') }}
+                </button>
+                <button type="button" class="item" (click)="confirmEnd.set(false)">
+                  {{ t('hostbar.endNo') }}
+                </button>
+              </div>
+            } @else {
+              <button type="button" class="item danger" (click)="confirmEnd.set(true)">
+                <app-icon name="flag" />{{ t('hostbar.endNow') }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
       <button
         type="button"
         class="hb back"

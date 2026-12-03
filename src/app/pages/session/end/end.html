@@ -6,7 +6,10 @@
     <span class="sep" aria-hidden="true"></span>
     <span class="title">{{ s.title }}</span>
   </div>
-  <app-lang-switch />
+  <div class="right">
+    <app-demo-badge />
+    <app-lang-switch />
+  </div>
 </header>
 
 <div class="segments" aria-hidden="true" [class.tight]="s.total > 24">
@@ -31,7 +34,10 @@
     <div>
       <dt>{{ t('end.questions') }}</dt>
       <dd>
-        <span class="big">{{ s.total }}</span>
+        <span class="big">{{ reached() }}</span>
+        @if (reached() < s.total) {
+          <span class="unit">/ {{ s.total }}</span>
+        }
       </dd>
     </div>
     <div>

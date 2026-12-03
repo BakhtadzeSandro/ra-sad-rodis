@@ -17,6 +17,9 @@ Live: https://rasadrodis.online
    appears for everyone when the time runs out (or when the host shows it) → next question.
    Notes in the pack that are meant for the reader show on the host's screen only. A beep marks
    the last ten seconds and the end of the time (on the host's device; players can turn it on).
+   **Space**, **Enter** or **→** do the next step (start the timer, next part, next question);
+   they never show an answer while the clock runs and never end the game. The **⋯** menu stops a
+   timer started by mistake, jumps to any question and ends the game early.
 5. After the last question everyone sees the closing screen. The host can start another session
    with the same pack; players get a button that takes them straight into it.
 
@@ -44,16 +47,22 @@ Question text…
 …
 ```
 
-- Every field label starts its own line.
-- An image before `პასუხი:` is a handout; an image after it is shown with the answer.
+- Every field label starts its own line. Other spellings people use are understood too
+  (`პასუხი -`, `Answer:`, `Ответ:`, `კომენტარი.` …), and so are questions numbered as `1)`,
+  `კითხვა 1`, `№1` or by Word's own numbered list.
+- Questions are counted in the order they come. A pack that starts at 13, skips a number, repeats
+  one or starts again from 1 in every tour is read as it stands; the review screen shows the
+  number each question had in the file and flags the odd places.
+- An image before `პასუხი:` is a handout; an image after it is shown with the answer. Several
+  images in one question are put side by side.
 - Lines starting with `მითითება წამკითხველ…` and whole-line `[…]` notes are notes for the reader:
   only the host sees them, on the control bar.
 - **Duplets and triplets**: a question whose first line starts with `დუპლეტი`, `ტრიპლეტი` or
   `ბლიცი` and whose parts start with `ა.` `ბ.` `გ.` (or `1.` `2.` `3.`) is played part by part.
   Each part appears when the host gets to it and has its share of the time (30 s each for a
   duplet, 20 s for a triplet with a 60-second timer); the answers come after the last part.
-- The review screen flags questions without an answer, numbering gaps, empty questions and images
-  that could not be used. `fixtures/demo-pack.docx` is a made-up pack that shows every case
+- The review screen flags questions without an answer or with two, numbering gaps and repeats,
+  empty questions and images that could not be used. `fixtures/demo-pack.docx` is a made-up pack that shows every case
   (rebuild it with `node scripts/make-demo-pack.cjs`).
 
 ## How it works
@@ -68,6 +77,9 @@ Question text…
 - **The host's browser runs the game.** It reads the private pack and publishes one question at a
   time into the public session. An answer is fetched and published only at the moment it is
   revealed, so nobody — not even the host's own screen — holds it early.
+- **Every device counts with the server's time.** Phones and PCs are often minutes off, so each
+  device measures its clock against the server's when it joins (and again after a reload). Until
+  it has, it shows no countdown and — if it is the host's — reveals nothing by itself.
 - **Identity lives in the browser.** Whoever uploads a pack owns it and hosts its sessions from
   that browser. Reloading is fine. If the browser is lost mid-game, the **host link** moves
   control to another device: it carries a random key made at upload, of which the database keeps
@@ -87,7 +99,7 @@ Question text…
 | `codes/{CODE}`                    | anyone who knows the code                      | created once by the session's host                       |
 | `sessions/{id}`                   | anyone who has the id                          | its host only; a host-key holder may take it over        |
 | `sessions/{id}/media/{q3,a3…}`    | anyone who has the session id                  | its host only                                            |
-| `sessions/{id}/players/{uid}`     | anyone signed in                               | each player, their own entry only                        |
+| `sessions/{id}/players/{uid}`     | anyone signed in                               | each player, their own entry; the host may remove one    |
 
 The Firebase config in `src/app/core/firebase-config.ts` is a public identifier, not a secret —
 every visitor's browser receives it. The rules above are what protect the data. On top of them:
@@ -123,8 +135,10 @@ npm run e2e          # builds, then plays a whole game in headless Chrome (needs
 ```
 
 **Demo mode** keeps all data in the browser instead of Firebase — useful for trying things out
-without touching real data. Open any page with `?demo=1` to turn it on and `?demo=0` to turn it
-off. In demo mode each tab of the same browser counts as a separate person.
+without touching real data. Open any page with `?demo=1` to turn it on; it lasts as long as that
+tab does (`?demo=0` turns it off), and every screen says "demo". Invite links made in demo mode
+carry `?demo=1`, so they open the same demo game in a new tab — each tab of the same browser
+counts as a separate person.
 
 `node scripts/check-firebase.mjs` checks that anonymous sign-in works and the rules are live.
 `npm run check:rules` tries the deployed rules against the real project with throw-away accounts

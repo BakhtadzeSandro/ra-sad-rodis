@@ -25,8 +25,15 @@ export abstract class Backend {
   /** Gives this browser an identity if it has none. No accounts: the browser remembers who it is. */
   abstract signIn(): Promise<void>;
 
-  /** Server-aligned clock, in ms. */
+  /** Server-aligned clock, in ms. Only this device's own clock until `clockSynced` is true. */
   abstract now(): number;
+  /**
+   * false until this device's clock has been measured against the server's. Phones and PCs are
+   * often minutes off, so nothing that depends on the exact time may happen before.
+   */
+  abstract readonly clockSynced: Signal<boolean>;
+  /** How far the server's clock is ahead of this device's, in ms; 0 until measured. */
+  abstract readonly clockOffset: Signal<number>;
 
   // Packs — readable only by their owner
   /** `hostKey` is the pack's secret for host recovery (see host-key.ts). */
@@ -59,6 +66,8 @@ export abstract class Backend {
   abstract join(sessionId: string, name: string): Promise<void>;
   abstract heartbeat(sessionId: string): Promise<void>;
   abstract leave(sessionId: string): Promise<void>;
+  /** Host only: takes someone out of the session. They can come back with the code. */
+  abstract removePlayer(sessionId: string, uid: string): Promise<void>;
   abstract watchPlayers(sessionId: string, cb: (players: Player[]) => void): Unsubscribe;
   /** One player's record — far cheaper than the whole list when that is all a screen needs. */
   abstract watchPlayer(sessionId: string, uid: string, cb: (p: Player | null) => void): Unsubscribe;

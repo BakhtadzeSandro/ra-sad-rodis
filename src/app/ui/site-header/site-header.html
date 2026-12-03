@@ -1,9 +1,7 @@
 <div class="in">
   <a routerLink="/"><app-wordmark /></a>
   <div class="right">
-    @if (isLocal) {
-      <span class="demo" [title]="t('demo.hint')">{{ t('demo.badge') }}</span>
-    }
+    <app-demo-badge />
     <app-lang-switch />
   </div>
 </div>

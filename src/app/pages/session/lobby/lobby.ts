@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { Backend } from '../../../core/backend';
+import { DEMO_QUERY } from '../../../core/demo';
 import { savedHostKey } from '../../../core/host-key';
 import { TimerSeconds } from '../../../core/models';
 import { initial } from '../../../core/names';
@@ -32,7 +34,11 @@ export class Lobby {
 
   protected readonly session = computed(() => this.store.session()!);
   protected readonly durations: TimerSeconds[] = [45, 60, 90];
-  protected readonly link = computed(() => `${location.origin}/s/${this.session().code}`);
+  private readonly isLocal = inject(Backend).isLocal;
+  /** A demo session's link says so, or it would open as a real (unknown) code in a new tab. */
+  protected readonly link = computed(
+    () => `${location.origin}/s/${this.session().code}${this.isLocal ? DEMO_QUERY : ''}`,
+  );
   protected readonly linkShown = computed(() => this.link().replace(/^https?:\/\//, ''));
   protected readonly codeParts = computed(() => {
     const code = this.session().code;
@@ -49,6 +55,8 @@ export class Lobby {
   protected readonly copied = signal(false);
   protected readonly hostCopied = signal(false);
   protected readonly starting = signal(false);
+  /** uid of a player being taken out of the session. */
+  protected readonly removing = signal<string | null>(null);
   protected readonly startFailed = signal(false);
   /** uid of the player who just arrived, highlighted for a few seconds. */
   protected readonly fresh = signal<string | null>(null);
@@ -110,6 +118,18 @@ export class Lobby {
       this.copiedTimer = setTimeout(() => done.set(false), 2000);
     } catch (err) {
       console.error(err);
+    }
+  }
+
+  protected async remove(uid: string) {
+    if (this.removing()) return;
+    this.removing.set(uid);
+    try {
+      await this.store.removePlayer(uid);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      this.removing.set(null);
     }
   }
 

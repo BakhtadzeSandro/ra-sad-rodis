@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { SessionStore } from '../../../core/session-store';
 import { I18n } from '../../../i18n/i18n';
+import { DemoBadge } from '../../../ui/demo-badge/demo-badge';
 import { Icon } from '../../../ui/icon/icon';
 import { LangSwitch } from '../../../ui/lang-switch/lang-switch';
 import { Wordmark } from '../../../ui/wordmark/wordmark';
@@ -11,7 +12,7 @@ import { HostBar } from '../host-bar/host-bar';
 @Component({
   selector: 'app-end',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HostBar, Icon, LangSwitch, RouterLink, Wordmark],
+  imports: [DemoBadge, HostBar, Icon, LangSwitch, RouterLink, Wordmark],
   styleUrl: './end.css',
   templateUrl: './end.html',
 })
@@ -21,6 +22,11 @@ export class End {
 
   protected readonly session = computed(() => this.store.session()!);
   protected readonly segments = computed(() => Array.from({ length: this.session().total }));
+  /** How far the game got: less than the whole pack when the host ended it early. */
+  protected readonly reached = computed(() => {
+    const { current, total } = this.session();
+    return Math.min(current?.n ?? total, total);
+  });
   protected readonly players = computed(
     () => this.session().playerCount ?? this.store.players().length,
   );

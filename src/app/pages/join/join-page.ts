@@ -13,6 +13,7 @@ import { Backend } from '../../core/backend';
 import { CODE_LENGTH, NAME_MAX } from '../../core/models';
 import { I18n, Key } from '../../i18n/i18n';
 import { CodeInput, Rejected } from '../../ui/code-input/code-input';
+import { DemoBadge } from '../../ui/demo-badge/demo-badge';
 import { Icon } from '../../ui/icon/icon';
 import { LangSwitch } from '../../ui/lang-switch/lang-switch';
 import { MinuteRing } from '../../ui/minute-ring/minute-ring';
@@ -24,7 +25,7 @@ type JoinError = 'codeShort' | 'code' | 'ended' | 'name' | 'failed';
 @Component({
   selector: 'app-join-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CodeInput, Icon, LangSwitch, MinuteRing],
+  imports: [RouterLink, CodeInput, DemoBadge, Icon, LangSwitch, MinuteRing],
   styleUrl: './join-page.css',
   templateUrl: './join-page.html',
 })

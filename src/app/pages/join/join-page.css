@@ -22,6 +22,8 @@
 }
 .top {
   display: flex;
+  align-items: center;
+  gap: 12px;
   min-height: 44px;
   margin-left: -10px;
 }
