@@ -3,6 +3,7 @@ import { initializeApp } from 'firebase/app';
 import { User as AuthUser, getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   DocumentData,
+  DocumentReference,
   DocumentSnapshot,
   Timestamp,
   collection,
@@ -11,6 +12,8 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  query,
+  where,
   initializeFirestore,
   onSnapshot,
   runTransaction,
@@ -28,6 +31,16 @@ import { randomCode } from './local-backend';
 /** One batch stays well under Firestore's 10 MB request limit even when questions carry images. */
 const BATCH_BYTES = 3_000_000;
 const BATCH_DOCS = 200;
+
+const DAY = 24 * 60 * 60 * 1000;
+/** How long data is kept before the host's browser deletes it on a later visit. */
+const SESSION_DAYS = 7;
+const PACK_DAYS = 30;
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 const toUser = (u: AuthUser | null): User | null => (u ? { uid: u.uid } : null);
 
@@ -79,7 +92,7 @@ export class FirebaseBackend extends Backend {
   }
 
   // ── Packs ────────────────────────────────────────────────
-  async savePack(pack: ParsedPack, title: string) {
+  async savePack(pack: ParsedPack, title: string, hostKey: string) {
     const ref = doc(collection(this.db, 'packs'));
     // the pack itself first: the rules check its owner before letting questions in
     await setDoc(ref, {
@@ -88,6 +101,8 @@ export class FirebaseBackend extends Backend {
       subtitle: pack.subtitle,
       authors: pack.authors,
       questionCount: pack.items.length,
+      // only the hash is stored: the rules compare it with the key a recovering device presents
+      keyHash: await sha256Hex(hostKey),
       createdAt: serverTimestamp(),
     });
 
@@ -189,6 +204,58 @@ export class FirebaseBackend extends Backend {
 
   private toSession(snap: DocumentSnapshot): Session | null {
     return snap.exists() ? ({ ...snap.data(), id: snap.id } as Session) : null;
+  }
+
+  async claimHost(session: Session, hostKey: string) {
+    // the rules accept this entry only if the key matches the pack; it then unlocks the takeover
+    await setDoc(doc(this.db, 'packs', session.packId, 'keys', this.uid), { key: hostKey });
+    await updateDoc(doc(this.db, 'sessions', session.id), { hostUid: this.uid });
+  }
+
+  async cleanUp() {
+    const uid = this.uid;
+    const now = this.now();
+    const remove = async (refs: DocumentReference[]) => {
+      for (let i = 0; i < refs.length; i += BATCH_DOCS) {
+        const batch = writeBatch(this.db);
+        refs.slice(i, i + BATCH_DOCS).forEach((ref) => batch.delete(ref));
+        await batch.commit();
+      }
+    };
+
+    const sessions = await getDocs(
+      query(collection(this.db, 'sessions'), where('hostUid', '==', uid)),
+    );
+    const inUse = new Set<string>();
+    for (const s of sessions.docs) {
+      if (now - millis(s.data()['createdAt']) < SESSION_DAYS * DAY) {
+        inUse.add(String(s.data()['packId']));
+        continue;
+      }
+      const [players, media] = await Promise.all([
+        getDocs(collection(s.ref, 'players')),
+        getDocs(collection(s.ref, 'media')),
+      ]);
+      await remove([...players.docs, ...media.docs].map((d) => d.ref));
+      // the code first: the rules look the session up to see whose code it is
+      const code = s.data()['code'];
+      if (typeof code === 'string') await deleteDoc(doc(this.db, 'codes', code)).catch(() => {});
+      await deleteDoc(s.ref);
+    }
+
+    const packs = await getDocs(query(collection(this.db, 'packs'), where('ownerUid', '==', uid)));
+    for (const p of packs.docs) {
+      if (inUse.has(p.id) || now - millis(p.data()['createdAt']) < PACK_DAYS * DAY) continue;
+      // questions and answers are numbered 1…n, so they can go without being downloaded first
+      const count = Number(p.data()['questionCount']) || 0;
+      const refs: DocumentReference[] = (await getDocs(collection(p.ref, 'keys'))).docs.map(
+        (d) => d.ref,
+      );
+      for (let n = 1; n <= count; n++)
+        refs.push(doc(p.ref, 'questions', String(n)), doc(p.ref, 'answers', String(n)));
+      await remove(refs);
+      await deleteDoc(p.ref);
+    }
   }
 
   // ── Media ────────────────────────────────────────────────

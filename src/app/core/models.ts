@@ -13,7 +13,15 @@ export interface Current {
   phase: Phase;
   /** Server time in ms. */
   timerStartedAt: number | null;
-  question: { text: string; handoutText?: string; hasHandoutImage: boolean };
+  question: {
+    /** For a duplet / triplet: only the introduction; the parts follow in `parts`. */
+    text: string;
+    handoutText?: string;
+    hasHandoutImage: boolean;
+    /** Duplet / triplet: the parts shown so far. Later ones stay in the host's private pack. */
+    parts?: string[];
+    partCount?: number;
+  };
   answer: null | {
     answer: string;
     accepted?: string;
@@ -43,6 +51,18 @@ export interface Session {
   nextCode?: string;
   /** null until the host starts the game, so nothing leaks into the lobby. */
   current: Current | null;
+}
+
+/** Seconds on the clock for what is on screen: a duplet / triplet splits the time between its parts. */
+export function timerSeconds(session: Session): number {
+  const parts = session.current?.question.partCount ?? 1;
+  return Math.round(session.timer.seconds / Math.max(1, parts));
+}
+
+/** true while a duplet / triplet still has parts the players have not seen. */
+export function hasMoreParts(current: Current | null | undefined): boolean {
+  const q = current?.question;
+  return !!q?.parts && !!q.partCount && q.parts.length < q.partCount;
 }
 
 export interface Player {

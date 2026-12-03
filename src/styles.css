@@ -315,6 +315,11 @@ img {
 .chip-warn app-icon {
   color: inherit;
 }
+.chip-accent {
+  background: rgba(242, 179, 61, 0.14);
+  font-weight: 600;
+  color: var(--accent);
+}
 .chip-paper {
   background: var(--paper);
   font-weight: 600;

@@ -5,18 +5,41 @@ service cloud.firestore {
     function isPackOwner(packId) {
       return get(/databases/$(db)/documents/packs/$(packId)).data.ownerUid == request.auth.uid;
     }
+    // Someone who proved they hold the pack's host key (see /packs/{packId}/keys below).
+    function hasPackKey(packId) {
+      return exists(/databases/$(db)/documents/packs/$(packId)/keys/$(request.auth.uid));
+    }
+    function canUsePack(packId) { return isPackOwner(packId) || hasPackKey(packId); }
     function isHost(sid) {
       return get(/databases/$(db)/documents/sessions/$(sid)).data.hostUid == request.auth.uid;
     }
     // Invite codes never use 0, O, 1 or I.
     function validCode(code) { return code.matches('^[2-9A-HJ-NP-Z]{6}$'); }
 
-    // Packs, with their questions and answers: only the person who uploaded them.
+    // Packs, with their questions and answers: only the person who uploaded them,
+    // or a device that presented the host key (host recovery).
     match /packs/{packId} {
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow read, update, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
-      match /questions/{n} { allow read, write: if signedIn() && isPackOwner(packId); }
-      match /answers/{n}   { allow read, write: if signedIn() && isPackOwner(packId); }
+      match /questions/{n} {
+        allow read: if signedIn() && canUsePack(packId);
+        allow write: if signedIn() && isPackOwner(packId);
+      }
+      match /answers/{n} {
+        allow read: if signedIn() && canUsePack(packId);
+        allow write: if signedIn() && isPackOwner(packId);
+      }
+      // Host recovery: a device writes the secret key under its own id. It is accepted only if it
+      // hashes to the value stored with the pack; nobody but the owner can read these entries.
+      match /keys/{uid} {
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['key'])
+          && request.resource.data.key is string
+          && request.resource.data.key.size() <= 100
+          && hashing.sha256(request.resource.data.key.toUtf8()).toHexString().lower()
+             == get(/databases/$(db)/documents/packs/$(packId)).data.keyHash;
+        allow list, delete: if signedIn() && isPackOwner(packId);
+      }
     }
 
     // Invite codes: look one up if you know it; no listing, no overwriting.
@@ -27,12 +50,16 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['sessionId'])
         && request.resource.data.sessionId is string
         && isHost(request.resource.data.sessionId);
+      // Freed by the host when the old session is cleaned up.
+      allow delete: if signedIn() && isHost(resource.data.sessionId);
     }
 
     // Sessions: anyone signed in can follow one by id; only its host changes it.
     match /sessions/{sid} {
       allow get: if signedIn();
-      // A new session starts empty, in the lobby, and must belong to a pack its creator owns.
+      // A host can list their own sessions (to clean up old ones).
+      allow list: if signedIn() && resource.data.hostUid == request.auth.uid;
+      // A new session starts empty, in the lobby, and must belong to a pack its creator may use.
       allow create: if signedIn()
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.status == 'lobby'
@@ -40,12 +67,17 @@ service cloud.firestore {
         && validCode(request.resource.data.code)
         && request.resource.data.title is string
         && request.resource.data.title.size() <= 200
-        && isPackOwner(request.resource.data.packId);
+        && canUsePack(request.resource.data.packId);
       // The host can change the game state but not hand the session to someone else.
       allow update: if signedIn()
         && resource.data.hostUid == request.auth.uid
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.code == resource.data.code;
+      // Host recovery: a device holding the pack's host key takes the session over — nothing else changes.
+      allow update: if signedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hostUid'])
+        && hasPackKey(resource.data.packId);
       allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
 
       // Images of the current question / revealed answer, written by the host as the game goes.

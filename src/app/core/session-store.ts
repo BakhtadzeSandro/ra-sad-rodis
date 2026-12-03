@@ -1,7 +1,19 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Backend, Unsubscribe } from './backend';
 import { Clock } from './clock';
-import { Current, Phase, Player, Session, TimerSettings } from './models';
+import { rememberHostKey } from './host-key';
+import {
+  Current,
+  Phase,
+  Player,
+  Session,
+  TimerSettings,
+  hasMoreParts,
+  timerSeconds,
+} from './models';
+
+/** Where the game stands; a host action is applied only if this has not changed meanwhile. */
+const step = (c: Current) => `${c.n}:${c.phase}:${c.question.parts?.length ?? 0}`;
 
 const HEARTBEAT_MS = 30_000;
 const AUTO_RETRY_MS = 3000;
@@ -41,10 +53,16 @@ export class SessionStore {
     return this.clock.now() - player.lastSeen < AWAY_MS;
   }
 
+  /** Length of the timer for what is on screen (a duplet / triplet part gets a share of it). */
+  readonly seconds = computed(() => {
+    const session = this.session();
+    return session ? timerSeconds(session) : 60;
+  });
+
   /** Whole seconds left on the running timer; the full length when it is not running. */
   readonly remaining = computed(() => {
     const session = this.session();
-    const seconds = session?.timer.seconds ?? 60;
+    const seconds = this.seconds();
     const startedAt = session?.current?.timerStartedAt;
     if (session?.current?.phase !== 'timer' || startedAt == null) return seconds;
     const left = Math.ceil((startedAt + seconds * 1000 - this.clock.now()) / 1000);
@@ -59,6 +77,10 @@ export class SessionStore {
   readonly autoRevealFailed = signal(false);
   private autoRevealing = false;
   private readonly autoRetry = signal(0);
+
+  /** Note for whoever reads the current question aloud. Host only: it never leaves the pack. */
+  readonly readerNote = signal<string | null>(null);
+  private readonly notes = new Map<number, string | null>();
 
   /** false until the first player list has arrived — before that "am I in?" has no answer yet. */
   readonly playersLoaded = signal(false);
@@ -132,6 +154,8 @@ export class SessionStore {
       if (!this.isHost() || session?.status !== 'live' || session.current?.phase !== 'timer')
         return;
       this.autoRetry();
+      // between the parts of a duplet / triplet the host reads the next one; nothing is revealed
+      if (hasMoreParts(session.current)) return;
       if (this.remaining() > 0 || this.busy() || this.autoRevealing) return;
       this.autoRevealing = true;
       untracked(() =>
@@ -153,14 +177,41 @@ export class SessionStore {
       );
     });
 
+    // The reader's note for the question on screen, straight from the host's private pack.
+    const noteFor = computed(() => {
+      const session = this.session();
+      return this.isHost() && session?.status === 'live' && session.current
+        ? { packId: session.packId, n: session.current.n }
+        : null;
+    });
+    effect((onCleanup) => {
+      const want = noteFor();
+      this.readerNote.set(want ? (this.notes.get(want.n) ?? null) : null);
+      if (!want || this.notes.has(want.n)) return;
+      let stale = false;
+      onCleanup(() => (stale = true));
+      void this.backend
+        .getQuestion(want.packId, want.n)
+        .then((q) => {
+          this.notes.set(want.n, q?.readerNote ?? null);
+          if (!stale) this.readerNote.set(q?.readerNote ?? null);
+        })
+        .catch(() => {});
+    });
+
     effect(() => {
       // a session that disappears (deleted by the host) reads as "not found"
       if (this.state() === 'ready' && !this.session()) this.state.set('notFound');
     });
   }
 
-  async open(code: string) {
+  /**
+   * `claim` comes from a host link: the key that lets this browser take the session over, and the
+   * name to appear under in the player list.
+   */
+  async open(code: string, claim?: { key: string; name: string }) {
     this.close();
+    this.notes.clear();
     const opening = ++this.opening;
     this.state.set('loading');
     this.session.set(null);
@@ -173,6 +224,8 @@ export class SessionStore {
       // the address changed while we were loading: a newer open() has taken over
       if (opening !== this.opening) return;
       if (!id || !first) return this.state.set('notFound');
+      if (claim) await this.claim(first, claim.key, claim.name);
+      if (opening !== this.opening) return;
       this.session.set(first);
       this.unsubscribe = [this.backend.watchSession(id, (s) => this.session.set(s))];
       this.state.set('ready');
@@ -181,6 +234,21 @@ export class SessionStore {
     } catch (err) {
       console.error(err);
       if (opening === this.opening) this.state.set('notFound');
+    }
+  }
+
+  /** Host recovery. A wrong or outdated key changes nothing: the visitor stays an ordinary player. */
+  private async claim(session: Session, key: string, name: string) {
+    try {
+      if (session.hostUid !== this.uid()) {
+        await this.backend.claimHost(session, key);
+        session.hostUid = this.uid()!;
+      }
+      rememberHostKey(session.packId, key);
+      // the host is in the player list too; an ended session takes no new players, which is fine
+      await this.backend.join(session.id, name).catch(() => {});
+    } catch (err) {
+      console.error(err);
     }
   }
 
@@ -232,6 +300,21 @@ export class SessionStore {
       if (a?.comment) answer.comment = a.comment;
       if (a?.author) answer.author = a.author;
       return { phase: 'answer', answer };
+    });
+  }
+
+  /** Duplet / triplet: shows the next part, with a fresh clock waiting to be started. */
+  nextPart() {
+    return this.act(['question', 'timer'], async (session, cur) => {
+      if (!hasMoreParts(cur)) return null;
+      const q = await this.backend.getQuestion(session.packId, cur.n);
+      const shown = cur.question.parts!.length;
+      if (!q?.blitz || q.blitz.parts.length <= shown) return null;
+      return {
+        phase: 'question',
+        timerStartedAt: null,
+        question: { ...cur.question, parts: q.blitz.parts.slice(0, shown + 1) },
+      };
     });
   }
 
@@ -296,7 +379,7 @@ export class SessionStore {
       const change = await build(session, cur);
       if (!change) return;
       await this.backend.updateSession(session.id, (s) =>
-        s.status === 'live' && s.current?.n === cur.n && s.current.phase === cur.phase
+        s.status === 'live' && s.current && step(s.current) === step(cur)
           ? { current: { ...s.current, ...change } }
           : null,
       );
@@ -304,7 +387,7 @@ export class SessionStore {
       // it does, so the buttons never show the previous step as clickable.
       const moved = () => {
         const now = this.session()?.current;
-        return !now || now.n !== cur.n || now.phase !== cur.phase;
+        return !now || step(now) !== step(cur);
       };
       for (let waited = 0; !moved() && waited < 2000; waited += 40)
         await new Promise((resolve) => setTimeout(resolve, 40));
@@ -324,8 +407,15 @@ export class SessionStore {
   private async publishQuestion(session: Session, n: number): Promise<Current> {
     const q = await this.backend.getQuestion(session.packId, n);
     if (!q) throw new Error(`question ${n} not found`);
+    this.notes.set(n, q.readerNote ?? null);
     if (q.handoutImage) await this.backend.setMedia(session.id, `q${n}`, q.handoutImage);
     const question: Current['question'] = { text: q.text, hasHandoutImage: !!q.handoutImage };
+    if (q.blitz) {
+      // one part at a time: the rest are published as the host gets to them
+      question.text = q.blitz.intro;
+      question.parts = q.blitz.parts.slice(0, 1);
+      question.partCount = q.blitz.parts.length;
+    }
     if (q.handoutText) question.handoutText = q.handoutText;
     return { n, phase: 'question', timerStartedAt: null, question, answer: null };
   }

@@ -1,5 +1,12 @@
 @let busy = store.busy();
 
+@if (store.readerNote(); as note) {
+  <p class="note">
+    <span class="note-label">{{ t('hostbar.note') }}</span>
+    <span class="note-text">{{ note }}</span>
+  </p>
+}
+
 <div class="in">
   <div class="info">
     <span class="pill">{{ t('host.name') }}</span>
@@ -39,23 +46,44 @@
         @case ('question') {
           @if (timerOn()) {
             <button type="button" class="hb primary" [disabled]="busy" (click)="run('startTimer')">
-              <app-icon name="play" />{{ t(minute() ? 'hostbar.startMinute' : 'hostbar.start') }}
+              <app-icon name="play" />{{ startLabel() }}
             </button>
           }
-          <button
-            type="button"
-            class="hb"
-            [class.primary]="!timerOn()"
-            [disabled]="busy"
-            (click)="run('reveal')"
-          >
-            <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.reveal') }}
-          </button>
+          @if (moreParts()) {
+            <!-- the answers come after the last part; with the timer off the host steps through -->
+            @if (!timerOn()) {
+              <button type="button" class="hb primary" [disabled]="busy" (click)="run('nextPart')">
+                {{ t('hostbar.nextPart') }}<app-icon name="right" [size]="20" [stroke]="2" />
+              </button>
+            }
+          } @else {
+            <button
+              type="button"
+              class="hb"
+              [class.primary]="!timerOn()"
+              [disabled]="busy"
+              (click)="run('reveal')"
+            >
+              <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.reveal') }}
+            </button>
+          }
         }
         @case ('timer') {
-          <button type="button" class="hb" [disabled]="busy" (click)="run('reveal')">
-            <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.revealNow') }}
-          </button>
+          @if (moreParts()) {
+            <button
+              type="button"
+              class="hb"
+              [class.primary]="remaining() === 0"
+              [disabled]="busy"
+              (click)="run('nextPart')"
+            >
+              {{ t('hostbar.nextPart') }}<app-icon name="right" [size]="20" [stroke]="2" />
+            </button>
+          } @else {
+            <button type="button" class="hb" [disabled]="busy" (click)="run('reveal')">
+              <app-icon name="eye" [size]="20" [stroke]="1.9" />{{ t('hostbar.revealNow') }}
+            </button>
+          }
         }
         @case ('answer') {
           @if (last()) {

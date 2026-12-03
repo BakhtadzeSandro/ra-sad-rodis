@@ -11,6 +11,41 @@ export interface ParsedQuestion {
   handoutText?: string;
   handoutImage?: string;
   readerNote?: string;
+  /**
+   * A duplet / triplet: several short questions read one after another, each with its own share
+   * of the time. `text` still holds everything; this is the same text split up.
+   */
+  blitz?: Blitz;
+}
+
+export interface Blitz {
+  /** What comes before the first part ("ტრიპლეტი. …"). */
+  intro: string;
+  /** The parts, each still starting with its own "ა." / "1." marker. */
+  parts: string[];
+}
+
+const BLITZ_RE = /^(დუპლეტ|ტრიპლეტ|ბლიც|duplet|triplet|blitz)/i;
+const PART_MARKERS = ['აბგდ', 'abcd', '1234'];
+
+/** Splits a duplet / triplet into its parts; null for an ordinary question. */
+export function splitBlitz(text: string): Blitz | null {
+  const lines = text.split('\n');
+  if (!BLITZ_RE.test(lines[0].trim())) return null;
+  const marker = (line: string) => /^(\S)[.)]\s/.exec(line.trim())?.[1].toLowerCase();
+  const first = lines.map(marker).find((m) => m && PART_MARKERS.some((set) => set[0] === m));
+  const series = PART_MARKERS.find((set) => set[0] === first);
+  if (!series) return null;
+
+  const intro: string[] = [];
+  const parts: string[] = [];
+  for (const line of lines) {
+    // only the next marker in the series starts a part; anything else continues what came before
+    if (marker(line) === series[parts.length]) parts.push(line.trim());
+    else if (parts.length) parts[parts.length - 1] += '\n' + line;
+    else intro.push(line);
+  }
+  return parts.length >= 2 ? { intro: intro.join('\n').trim(), parts } : null;
 }
 
 export interface ParsedAnswer {
@@ -191,6 +226,8 @@ function finish(b: Builder): ParsedItem {
   if (b.handout.length) q.handoutText = b.handout.join('\n');
   if (b.handoutImage) q.handoutImage = b.handoutImage;
   if (b.note.length) q.readerNote = b.note.join('\n');
+  const blitz = splitBlitz(q.text);
+  if (blitz) q.blitz = blitz;
 
   const a: ParsedAnswer = {
     answer: join('answer') ?? '',

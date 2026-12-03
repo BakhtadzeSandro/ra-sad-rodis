@@ -49,9 +49,9 @@ export class LocalBackend extends Backend {
   }
 
   // ── Packs ────────────────────────────────────────────────
-  async savePack(pack: ParsedPack, title: string) {
+  async savePack(pack: ParsedPack, title: string, hostKey: string) {
     const id = randomId();
-    this.write(`pack:${id}`, { ownerUid: this.uid, title, createdAt: Date.now() });
+    this.write(`pack:${id}`, { ownerUid: this.uid, title, hostKey, createdAt: Date.now() });
     // stored by position (1, 2, 3…), whatever numbers the file used
     pack.items.forEach(({ q, a }, i) => {
       this.write(`q:${id}:${i + 1}`, { ...q, n: i + 1 });
@@ -107,6 +107,18 @@ export class LocalBackend extends Backend {
     if (session.hostUid !== this.uid) throw new Error('only the host can change the session');
     const changes = patch(session);
     if (changes) this.write(`session:${id}`, { ...session, ...changes });
+  }
+
+  async claimHost(session: Session, hostKey: string) {
+    const pack = this.read<{ hostKey?: string }>(`pack:${session.packId}`);
+    if (!pack?.hostKey || pack.hostKey !== hostKey) throw new Error('wrong host key');
+    const fresh = this.read<Session>(`session:${session.id}`);
+    if (!fresh) throw new Error('session not found');
+    this.write(`session:${session.id}`, { ...fresh, hostUid: this.uid });
+  }
+
+  async cleanUp() {
+    this.collectGarbage();
   }
 
   // ── Media ────────────────────────────────────────────────

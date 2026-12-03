@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { hasMoreParts } from '../../../core/models';
 import { SessionStore } from '../../../core/session-store';
 import { I18n } from '../../../i18n/i18n';
 import { Icon } from '../../../ui/icon/icon';
@@ -28,7 +29,13 @@ export class HostBar {
   protected readonly ended = computed(() => this.session().status === 'ended');
   protected readonly phase = computed(() => this.current().phase);
   protected readonly timerOn = computed(() => this.session().timer.enabled);
-  protected readonly minute = computed(() => this.session().timer.seconds === 60);
+  /** Duplet / triplet with parts the players have not seen yet. */
+  protected readonly moreParts = computed(() => hasMoreParts(this.current()));
+  private readonly blitz = computed(() => !!this.current().question.partCount);
+  protected readonly startLabel = computed(() => {
+    if (this.blitz()) return this.t('hostbar.startSec', { n: this.store.seconds() });
+    return this.t(this.session().timer.seconds === 60 ? 'hostbar.startMinute' : 'hostbar.start');
+  });
   protected readonly first = computed(() => this.current().n <= 1);
   protected readonly last = computed(() => this.current().n >= this.session().total);
 
@@ -37,8 +44,14 @@ export class HostBar {
     if (this.ended()) return this.t('hostbar.hint.ended');
     switch (this.phase()) {
       case 'question':
+        if (this.moreParts() && !this.timerOn()) return this.t('hostbar.hint.partNoTimer');
+        if (this.blitz() && this.timerOn()) return this.t('hostbar.hint.partRead');
         return this.t(this.timerOn() ? 'hostbar.hint.read' : 'hostbar.hint.noTimer');
       case 'timer':
+        if (this.moreParts())
+          return this.remaining() > 0
+            ? this.t('hostbar.hint.partTimer', { n: this.remaining() })
+            : this.t('hostbar.hint.partOver');
         return this.t('hostbar.hint.timer', { n: this.remaining() });
       case 'answer':
         return this.t(this.last() ? 'hostbar.hint.last' : 'hostbar.hint.answer');
@@ -56,7 +69,7 @@ export class HostBar {
     }
   }
 
-  protected async run(action: 'back' | 'startTimer' | 'reveal' | 'next' | 'finish') {
+  protected async run(action: 'back' | 'startTimer' | 'reveal' | 'nextPart' | 'next' | 'finish') {
     this.failed.set(false);
     try {
       await this.store[action]();

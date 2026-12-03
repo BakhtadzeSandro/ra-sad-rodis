@@ -16,7 +16,10 @@ export type IconName =
   | 'left'
   | 'play'
   | 'eye'
-  | 'flag';
+  | 'flag'
+  | 'key'
+  | 'sound'
+  | 'mute';
 
 @Component({
   selector: 'app-icon',

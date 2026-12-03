@@ -1,14 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { Backend } from '../../../core/backend';
+import { hasMoreParts } from '../../../core/models';
 import { SessionStore } from '../../../core/session-store';
+import { Sound } from '../../../core/sound';
 import { I18n } from '../../../i18n/i18n';
+import { Icon } from '../../../ui/icon/icon';
 import { AnswerPanel } from '../../../ui/answer-panel/answer-panel';
 import { LangSwitch } from '../../../ui/lang-switch/lang-switch';
 import { MinuteRing } from '../../../ui/minute-ring/minute-ring';
@@ -19,7 +24,7 @@ import { HostBar } from '../host-bar/host-bar';
 @Component({
   selector: 'app-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnswerPanel, HostBar, LangSwitch, MinuteRing, Wordmark],
+  imports: [AnswerPanel, HostBar, Icon, LangSwitch, MinuteRing, Wordmark],
   styleUrl: './game.css',
   templateUrl: './game.html',
 })
@@ -32,7 +37,9 @@ export class Game {
   protected readonly current = computed(() => this.session().current);
   protected readonly phase = computed(() => this.current()?.phase ?? 'question');
   protected readonly timerOn = computed(() => this.session().timer.enabled);
-  protected readonly seconds = computed(() => this.session().timer.seconds);
+  protected readonly seconds = this.store.seconds;
+  /** Duplet / triplet with parts still to come: the time running out reveals nothing yet. */
+  protected readonly moreParts = computed(() => hasMoreParts(this.current()));
   protected readonly remaining = this.store.remaining;
 
   protected readonly showRing = computed(() => this.timerOn() && this.phase() !== 'answer');
@@ -43,7 +50,11 @@ export class Game {
     if (!this.running()) return this.t('timer.reading');
     if (this.remaining() === 0) return this.t('timer.over');
     if (this.hot()) return this.t('timer.last10');
-    return this.t(this.seconds() === 60 ? 'timer.minute' : 'timer.running');
+    return this.t(
+      this.session().timer.seconds === 60 && !this.current()?.question.partCount
+        ? 'timer.minute'
+        : 'timer.running',
+    );
   });
 
   protected readonly segments = computed(() => {
@@ -55,14 +66,24 @@ export class Game {
 
   /** Long questions get smaller type so they still fit on a shared screen. */
   protected readonly textSize = computed(() => {
-    const length = this.current()?.question.text.length ?? 0;
+    const q = this.current()?.question;
+    const length = (q?.text.length ?? 0) + (q?.parts ?? []).reduce((sum, p) => sum + p.length, 0);
     return length > 700 ? 'xs' : length > 420 ? 'sm' : '';
   });
+
+  private readonly sound = inject(Sound);
+  /**
+   * Off for players unless they turn it on: in one room, a dozen phones beeping at once helps
+   * nobody. The host's device is the one that gives the signal.
+   */
+  protected readonly soundOn = computed(() => this.sound.choice() ?? this.store.isHost());
 
   protected readonly handoutImage = signal<string | null>(null);
   protected readonly answerImage = signal<string | null>(null);
 
   constructor() {
+    this.cueTimer();
+    this.keepAwake();
     this.loadImage(
       () => (this.current()?.question.hasHandoutImage ? `q${this.current()!.n}` : null),
       this.handoutImage,
@@ -71,6 +92,46 @@ export class Game {
       () => (this.current()?.answer?.hasImage ? `a${this.current()!.n}` : null),
       this.answerImage,
     );
+  }
+
+  protected toggleSound() {
+    this.sound.set(!this.soundOn());
+  }
+
+  /** A beep at ten seconds left and a longer one at zero — only when the clock really gets there. */
+  private cueTimer() {
+    let before: number | null = null;
+    effect(() => {
+      const left = this.running() ? this.remaining() : null;
+      const was = before;
+      before = left;
+      if (left === null || was === null || left >= was || !untracked(this.soundOn)) return;
+      if (left === 0) this.sound.play('end');
+      else if (left === 10) this.sound.play('warn');
+    });
+  }
+
+  /** Phones dim and lock after half a minute without a touch — not while a question is on. */
+  private keepAwake() {
+    let lock: WakeLockSentinel | null = null;
+    let gone = false;
+    const request = async () => {
+      if (gone || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      try {
+        lock = (await navigator.wakeLock?.request('screen')) ?? null;
+        if (gone) void lock?.release();
+      } catch {
+        /* battery saver or an old browser: nothing to do */
+      }
+    };
+    // the lock is dropped whenever the tab is hidden, so take it again on return
+    addEventListener('visibilitychange', request);
+    void request();
+    inject(DestroyRef).onDestroy(() => {
+      gone = true;
+      removeEventListener('visibilitychange', request);
+      void lock?.release().catch(() => {});
+    });
   }
 
   /** Fetches the image for `key()` whenever it changes; a slow reply for an old question is dropped. */

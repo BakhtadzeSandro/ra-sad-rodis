@@ -13,6 +13,18 @@
         {{ t('game.question') }} <span class="mono">{{ cur.n }} / {{ s.total }}</span>
       </p>
     }
+    @if (timerOn()) {
+      <button
+        type="button"
+        class="sound"
+        [attr.aria-pressed]="soundOn()"
+        [attr.aria-label]="t('game.sound')"
+        [title]="t('game.sound')"
+        (click)="toggleSound()"
+      >
+        <app-icon [name]="soundOn() ? 'sound' : 'mute'" [size]="20" />
+      </button>
+    }
     <app-lang-switch />
   </div>
 </header>
@@ -30,7 +42,19 @@
         <span class="num">{{ cur.n }}</span>
         <span class="num-label">{{ t('game.question') }}</span>
       </h1>
-      <p class="text" [class]="textSize()">{{ cur.question.text }}</p>
+      @if (cur.question.text) {
+        <p class="text" [class]="textSize()">{{ cur.question.text }}</p>
+      }
+      @if (cur.question.parts; as parts) {
+        <ol class="parts" [class.live]="!cur.answer">
+          @for (part of parts; track $index) {
+            <li class="text" [class]="textSize()" [class.now]="$last">{{ part }}</li>
+          }
+        </ol>
+        <p class="part-count">
+          {{ t('game.part', { n: parts.length, total: cur.question.partCount ?? parts.length }) }}
+        </p>
+      }
 
       @if (cur.question.handoutText || cur.question.hasHandoutImage) {
         <figure class="handout">
@@ -66,7 +90,9 @@
             }
             <span class="caption">{{ caption() }}</span>
           </app-minute-ring>
-          <p class="auto"><span aria-hidden="true"></span>{{ t('game.autoNote') }}</p>
+          <p class="auto">
+            <span aria-hidden="true"></span>{{ t(moreParts() ? 'game.partNote' : 'game.autoNote') }}
+          </p>
         </div>
       }
     </aside>
@@ -93,7 +119,7 @@
       </app-minute-ring>
       <div>
         <p class="caption">{{ caption() }}</p>
-        <p class="auto">{{ t('game.autoNote') }}</p>
+        <p class="auto">{{ t(moreParts() ? 'game.partNote' : 'game.autoNote') }}</p>
       </div>
     </div>
   }

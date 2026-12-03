@@ -4,16 +4,19 @@ A website for playing **რა? სად? როდის?** (What? Where? When
 The host uploads a question pack, shares a code, and everyone sees the same screen at the same
 time. The host reads the questions aloud — over a call or in the room — and controls the pace.
 
-Live: https://rasadrodis-aabb3.web.app
+Live: https://rasadrodis.online
 
 ## How a game goes
 
 1. **Host** opens `/host`, drops a `.docx` pack and checks the review screen (answers stay hidden
    unless the host chooses to show them).
-2. **Host** creates a session and gets a 6-character code, an invite link and a QR code.
+2. **Host** creates a session and gets a 6-character code, an invite link and a QR code — and a
+   private **host link** to keep on another device, in case this one fails mid-game.
 3. **Players** open the link (or type the code on the home page) and enter a name. No accounts.
 4. **Host** starts the game. For each question: read it aloud → start the timer → the answer
    appears for everyone when the time runs out (or when the host shows it) → next question.
+   Notes in the pack that are meant for the reader show on the host's screen only. A beep marks
+   the last ten seconds and the end of the time (on the host's device; players can turn it on).
 5. After the last question everyone sees the closing screen. The host can start another session
    with the same pack; players get a button that takes them straight into it.
 
@@ -43,8 +46,12 @@ Question text…
 
 - Every field label starts its own line.
 - An image before `პასუხი:` is a handout; an image after it is shown with the answer.
-- Lines starting with `მითითება წამკითხველ…` and whole-line `[…]` notes are notes for the reader
-  and are never shown on screen.
+- Lines starting with `მითითება წამკითხველ…` and whole-line `[…]` notes are notes for the reader:
+  only the host sees them, on the control bar.
+- **Duplets and triplets**: a question whose first line starts with `დუპლეტი`, `ტრიპლეტი` or
+  `ბლიცი` and whose parts start with `ა.` `ბ.` `გ.` (or `1.` `2.` `3.`) is played part by part.
+  Each part appears when the host gets to it and has its share of the time (30 s each for a
+  duplet, 20 s for a triplet with a 60-second timer); the answers come after the last part.
 - The review screen flags questions without an answer, numbering gaps, empty questions and images
   that could not be used. `fixtures/demo-pack.docx` is a made-up pack that shows every case
   (rebuild it with `node scripts/make-demo-pack.cjs`).
@@ -59,16 +66,23 @@ Question text…
   time into the public session. An answer is fetched and published only at the moment it is
   revealed, so nobody — not even the host's own screen — holds it early.
 - **Identity lives in the browser.** Whoever uploads a pack owns it and hosts its sessions from
-  that browser. Reloading is fine; clearing browser data or switching device mid-game loses
-  control of that session.
+  that browser. Reloading is fine. If the browser is lost mid-game, the **host link** moves
+  control to another device: it carries a random key made at upload, of which the database keeps
+  only a SHA-256 hash. The rules let a device that presents the matching key read that pack and
+  take its sessions over; the previous device becomes an ordinary player.
+- **Old data is removed by the host's browser.** Each time a host creates a session, their own
+  sessions older than 7 days and packs older than 30 days are deleted. (Automatic expiry by
+  Firestore itself needs a paid plan.) Data of a host who never returns stays.
 
 ### Who can read what (`firestore.rules`)
 
 | Data | Read | Write |
 |---|---|---|
-| `packs/{id}` + `questions`, `answers` | the uploader only | the uploader only |
+| `packs/{id}` | the uploader only | the uploader only |
+| `packs/{id}/questions`, `answers` | the uploader, or a device holding the host key | the uploader only |
+| `packs/{id}/keys/{uid}` | nobody | a device presenting the right host key, under its own id |
 | `codes/{CODE}` | anyone who knows the code | created once by the session's host |
-| `sessions/{id}` | anyone who has the id | its host only |
+| `sessions/{id}` | anyone who has the id | its host only; a host-key holder may take it over |
 | `sessions/{id}/media/{q3,a3…}` | anyone who has the session id | its host only |
 | `sessions/{id}/players/{uid}` | anyone signed in | each player, their own entry only |
 
@@ -87,6 +101,8 @@ src/app/
     session/   /s/CODE — lobby, waiting room, game, host bar, end screen
   ui/          small shared pieces: minute ring, code input, answer panel, icons…
   i18n/        ka.json, en.json and the tiny translation service
+e2e/           a whole game played in a real browser (demo mode)
+scripts/       demo pack generator, checks against the real Firebase project
 docs/handoff/  the original design handoff (spec + screen designs)
 firestore.rules, firebase.json   database rules and hosting config
 ```
@@ -98,6 +114,7 @@ npm install
 npm start            # http://localhost:4200
 npm test             # unit tests (parser, demo backend, code input)
 npm run build        # production build into dist/
+npm run e2e          # builds, then plays a whole game in headless Chrome (needs Chrome installed)
 ```
 
 **Demo mode** keeps all data in the browser instead of Firebase — useful for trying things out
@@ -105,6 +122,11 @@ without touching real data. Open any page with `?demo=1` to turn it on and `?dem
 off. In demo mode each tab of the same browser counts as a separate person.
 
 `node scripts/check-firebase.mjs` checks that anonymous sign-in works and the rules are live.
+`npm run check:rules` tries the deployed rules against the real project with throw-away accounts
+and made-up data (what must be refused, what must work), then deletes what it created.
+
+Every push runs the unit tests, a build and the browser game on GitHub Actions
+(`.github/workflows/ci.yml`).
 
 ## Deploy
 
@@ -118,8 +140,11 @@ npx firebase-tools deploy --only hosting,firestore:rules
 
 - One image per question for the handout and one for the answer. An image that cannot be read or
   is still too large after compression is dropped and flagged on the review screen.
-- Finished games and uploaded packs are not deleted automatically. The free plan holds 1 GB; a
-  pack with a few images is typically well under 1 MB.
+- Old packs and sessions are deleted only when their host comes back and creates another
+  session (see above). The free plan holds 1 GB; a pack with a few images is typically well
+  under 1 MB.
+- The host link is as powerful as the host's browser: anyone who gets it can take the game over
+  and read that pack's answers. It is shown only as a copy button, never on screen.
 - The host's tab must stay open (it may be in the background) for the timer to reveal answers
   automatically.
 - Anyone can create sessions — there is no host allow-list.

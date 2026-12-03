@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { hostKeyFromHash, newHostKey } from './host-key';
 import { cleanCode } from '../ui/code-input/code-input';
 import { LocalBackend } from './local-backend';
 import { CODE_ALPHABET, Player, Session } from './models';
@@ -90,6 +91,7 @@ describe('LocalBackend', () => {
         items: [{ q: { n: 1, text: 'q' }, a: { answer: 'a', sources: [] }, warnings: [] }],
       },
       'T',
+      'key',
     );
     expect(await backend.getQuestion(id, 1)).toEqual({ n: 1, text: 'q' });
     expect(await backend.getAnswer(id, 1)).toEqual({ answer: 'a', sources: [] });
@@ -102,9 +104,50 @@ describe('LocalBackend', () => {
       a: { answer: 'a' + n, sources: [] },
       warnings: [],
     });
-    const id = await backend.savePack({ title: 'T', items: [item(1), item(2), item(4)] }, 'T');
+    const id = await backend.savePack(
+      { title: 'T', items: [item(1), item(2), item(4)] },
+      'T',
+      'key',
+    );
     expect(await backend.getQuestion(id, 3)).toEqual({ n: 3, text: 'q4' });
     expect(await backend.getAnswer(id, 3)).toEqual({ answer: 'a4', sources: [] });
     expect(await backend.getQuestion(id, 4)).toBeNull();
+  });
+
+  describe('host recovery', () => {
+    const start = async () => {
+      const packId = await backend.savePack({ title: 'T', items: [] }, 'T', 'right-key');
+      return backend.createSession({ ...input, packId });
+    };
+    const anotherDevice = () => {
+      sessionStorage.clear();
+      return TestBed.runInInjectionContext(() => new LocalBackend());
+    };
+
+    it('hands the session to a device that has the host key', async () => {
+      const s = await start();
+      const other = anotherDevice();
+      await other.claimHost(s, 'right-key');
+      expect((await other.getSession(s.id))?.hostUid).toBe(other.user()!.uid);
+      await other.updateSession(s.id, () => ({ status: 'live' }));
+      expect((await other.getSession(s.id))?.status).toBe('live');
+    });
+
+    it('refuses a wrong key', async () => {
+      const s = await start();
+      const other = anotherDevice();
+      await expect(other.claimHost(s, 'wrong-key')).rejects.toThrow();
+      expect((await other.getSession(s.id))?.hostUid).toBe(s.hostUid);
+    });
+  });
+});
+
+describe('host link', () => {
+  it('reads the key only from a well-formed link', () => {
+    const key = newHostKey();
+    expect(key).toMatch(/^[0-9a-f]{32}$/);
+    expect(hostKeyFromHash('#host=' + key)).toBe(key);
+    expect(hostKeyFromHash('#host=abc')).toBeNull();
+    expect(hostKeyFromHash('')).toBeNull();
   });
 });

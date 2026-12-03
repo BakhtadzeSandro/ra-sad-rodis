@@ -13,6 +13,28 @@
   justify-content: space-between;
   gap: 12px 24px;
 }
+.note {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 12px var(--pad) 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.note-label {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.note-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .info {
   display: flex;
   align-items: center;
@@ -88,6 +110,10 @@
 }
 
 @media (max-width: 720px) {
+  .note {
+    padding: 10px 12px 0;
+    font-size: 14px;
+  }
   .in {
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
     gap: 8px;

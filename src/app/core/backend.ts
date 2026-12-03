@@ -29,7 +29,8 @@ export abstract class Backend {
   abstract now(): number;
 
   // Packs — readable only by their owner
-  abstract savePack(pack: ParsedPack, title: string): Promise<string>;
+  /** `hostKey` is the pack's secret for host recovery (see host-key.ts). */
+  abstract savePack(pack: ParsedPack, title: string, hostKey: string): Promise<string>;
   abstract getQuestion(packId: string, n: number): Promise<ParsedQuestion | null>;
   abstract getAnswer(packId: string, n: number): Promise<ParsedAnswer | null>;
 
@@ -43,6 +44,11 @@ export abstract class Backend {
    * or null to do nothing (the state has already moved on).
    */
   abstract updateSession(id: string, patch: (s: Session) => Partial<Session> | null): Promise<void>;
+
+  /** Host recovery: with the pack's host key, this browser becomes the session's host. */
+  abstract claimHost(session: Session, hostKey: string): Promise<void>;
+  /** Deletes this browser's own old packs and sessions. Nothing else ever removes them. */
+  abstract cleanUp(): Promise<void>;
 
   // Images shown during the game ("q3" handout, "a3" answer image)
   abstract setMedia(sessionId: string, key: string, image: string): Promise<void>;

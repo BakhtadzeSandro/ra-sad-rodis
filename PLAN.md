@@ -16,7 +16,7 @@ Design and data model: `docs/handoff/HANDOFF.md`. Where this plan differs from t
 | 6 | End screen | done |
 | 7 | Firebase: real backend, rules, sign-in | done — no accounts: host and players are anonymous, the host just enters a name |
 | 8 | Presence, errors, polish | done |
-| 9 | Deploy | done — https://rasadrodis-aabb3.web.app |
+| 9 | Deploy | done — https://rasadrodis.online (also https://rasadrodis-aabb3.web.app) |
 
 Each step ends with something you can open and try.
 
@@ -137,3 +137,12 @@ Chat, answer submission, scoring, pack list, session list, in-app question editi
 ## Audit (after step 9)
 
 A full pass over features, layout (320–2560 px, KA/EN), security rules and leftovers. Fixed: questions are stored by position so a numbering gap cannot strand a game; the parser can no longer put an answer into the published question (soft line breaks, a picture in the answer paragraph, an unclosed handout bracket); images that cannot be read or stored are dropped with a warning; tighter Firestore rules; automatic reveal retries politely and reports failure; no join-form flash on reload; narrow-phone overflows; accessibility of the timer, code and host bar. Added: README, favicon, app icons, link preview, web manifest, caching and security headers.
+
+## After the audit
+
+- **Host recovery**: a host link (`/s/CODE#host=KEY`) moves control of the game to another device. Key made at upload, only its hash stored; rules in `firestore.rules` (`keys`, second session `update` rule).
+- **Cleanup**: on creating a session the host's browser deletes its own sessions older than 7 days and packs older than 30 days. Firestore's own TTL needs billing, so it is not used.
+- **Reader notes** on the host bar, **sound signal** at 10 s and 0 s, screens kept awake during the game.
+- **Tests**: `e2e/game.cjs` (whole game in a browser, demo mode), `scripts/check-rules.mjs` (rules against the real project), CI in `.github/workflows/ci.yml`.
+- Not done, needs the Firebase console: **App Check** (reCAPTCHA key) and restricting the API key to the site's domain.
+- **Duplets / triplets** are played part by part, each on its own share of the timer (`splitBlitz` in `parse-pack.ts`, `nextPart` in the store). Parts not yet reached stay in the private pack.

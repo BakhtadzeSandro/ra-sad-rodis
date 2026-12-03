@@ -1,12 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  WritableSignal,
   computed,
   effect,
   inject,
   signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { savedHostKey } from '../../../core/host-key';
 import { TimerSeconds } from '../../../core/models';
 import { initial } from '../../../core/names';
 import { SessionStore } from '../../../core/session-store';
@@ -37,8 +39,15 @@ export class Lobby {
     return [code.slice(0, 3), code.slice(3)];
   });
 
+  /** Lets the host take control from another device. Only offered where the key is known. */
+  protected readonly hostLink = computed(() => {
+    const key = savedHostKey(this.session().packId);
+    return key ? `${this.link()}#host=${key}` : null;
+  });
+
   protected readonly qr = signal<string | null>(null);
   protected readonly copied = signal(false);
+  protected readonly hostCopied = signal(false);
   protected readonly starting = signal(false);
   protected readonly startFailed = signal(false);
   /** uid of the player who just arrived, highlighted for a few seconds. */
@@ -84,12 +93,21 @@ export class Lobby {
 
   protected readonly initial = initial;
 
-  protected async copy() {
+  protected copy() {
+    return this.toClipboard(this.link(), this.copied);
+  }
+
+  protected copyHostLink() {
+    const link = this.hostLink();
+    return link ? this.toClipboard(link, this.hostCopied) : undefined;
+  }
+
+  private async toClipboard(text: string, done: WritableSignal<boolean>) {
     try {
-      await navigator.clipboard.writeText(this.link());
-      this.copied.set(true);
+      await navigator.clipboard.writeText(text);
+      done.set(true);
       clearTimeout(this.copiedTimer);
-      this.copiedTimer = setTimeout(() => this.copied.set(false), 2000);
+      this.copiedTimer = setTimeout(() => done.set(false), 2000);
     } catch (err) {
       console.error(err);
     }

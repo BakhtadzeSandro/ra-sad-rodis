@@ -202,6 +202,12 @@
                   <app-spoiler [widths]="bars(n, open ? 3 : 2)" [label]="t('hide.text')" />
                 }
 
+                @if (open && it.q.blitz; as blitz) {
+                  <span class="chip chip-accent tall">
+                    <app-icon name="timer" [size]="16" />{{ blitzLabel(blitz.parts.length) }}
+                  </span>
+                }
+
                 @if (open && (it.q.handoutText || it.q.handoutImage)) {
                   @if (showAll()) {
                     <figure class="paper handout">
@@ -224,6 +230,11 @@
 
                 @if (!open) {
                   <ul class="chips" [attr.aria-label]="t('field.found')">
+                    @if (it.q.blitz; as blitz) {
+                      <li class="chip chip-accent">
+                        <app-icon name="timer" [size]="14" />{{ blitzLabel(blitz.parts.length) }}
+                      </li>
+                    }
                     @for (w of it.warnings; track w) {
                       <li class="chip chip-warn">
                         <app-icon name="warn" [size]="14" [stroke]="2" />{{ t(warnKey(w)) }}

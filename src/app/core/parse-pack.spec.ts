@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import mammoth from 'mammoth';
 import { htmlToParas } from './docx';
 import { existsSync } from 'node:fs';
-import { ParsedPack, parsePack } from './parse-pack';
+import { ParsedPack, parsePack, splitBlitz } from './parse-pack';
 
 const FIXTURE = 'fixtures/sample-pack.docx';
 
@@ -214,5 +214,36 @@ describe('parsePack — fixtures/demo-pack.docx', () => {
       'https://en.wikipedia.org/wiki/Voyager_Golden_Record',
     ]);
     expect(item(9).q.text.split('\n').length).toBe(4);
+  });
+});
+
+describe('splitBlitz — duplets and triplets', () => {
+  it('splits a triplet into its parts and keeps the introduction', () => {
+    const blitz = splitBlitz('ტრიპლეტი. intro\nა. first\nბ. second\nგ. third');
+    expect(blitz).toEqual({
+      intro: 'ტრიპლეტი. intro',
+      parts: ['ა. first', 'ბ. second', 'გ. third'],
+    });
+  });
+
+  it('reads a duplet numbered with digits, and lines that continue a part', () => {
+    const blitz = splitBlitz('დუპლეტი\n1) first\nmore of the first\n2) second');
+    expect(blitz?.intro).toBe('დუპლეტი');
+    expect(blitz?.parts).toEqual(['1) first\nmore of the first', '2) second']);
+  });
+
+  it('leaves ordinary questions alone, even ones with a list in them', () => {
+    expect(splitBlitz('A question.\nა. one\nბ. two')).toBeNull();
+    expect(splitBlitz('ტრიპლეტი without any parts')).toBeNull();
+    expect(splitBlitz('ტრიპლეტი\nა. only one part')).toBeNull();
+  });
+
+  it('is found in the demo pack, with the full text still intact', async () => {
+    const { value } = await mammoth.convertToHtml({
+      buffer: readFileSync('fixtures/demo-pack.docx'),
+    });
+    const q = parsePack(htmlToParas(value)).items[8].q;
+    expect(q.blitz?.parts).toHaveLength(3);
+    expect(q.text).toContain(q.blitz!.parts[2]);
   });
 });

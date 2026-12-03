@@ -91,6 +91,19 @@
           </div>
         }
       </div>
+
+      @if (hostLink()) {
+        <div class="hostlink divided">
+          <p class="label">{{ t('lobby.hostLink') }}</p>
+          <p class="hostlink-note">{{ t('lobby.hostLinkNote') }}</p>
+          <button type="button" class="btn hostlink-copy" (click)="copyHostLink()">
+            <app-icon [name]="hostCopied() ? 'check' : 'key'" [stroke]="hostCopied() ? 2 : 1.75" />
+            <span aria-live="polite">{{
+              hostCopied() ? t('lobby.copied') : t('lobby.hostLinkCopy')
+            }}</span>
+          </button>
+        </div>
+      }
     </section>
 
     <!-- ── Players ──────────────────────────────────────── -->

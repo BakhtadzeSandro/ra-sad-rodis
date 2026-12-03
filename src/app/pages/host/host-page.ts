@@ -11,6 +11,7 @@ import {
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { Backend } from '../../core/backend';
+import { newHostKey, rememberHostKey } from '../../core/host-key';
 import { NAME_MAX } from '../../core/models';
 import type { ParsedItem, ParsedPack, Warning } from '../../core/parse-pack';
 import { I18n, Key } from '../../i18n/i18n';
@@ -205,8 +206,12 @@ export class HostPage {
       await this.backend.signIn();
       const title = this.name().trim() || pack.title || this.file()?.name || '';
       // a retry after a failed attempt reuses the upload instead of storing the pack twice
-      if (this.saved?.pack !== pack || this.saved.title !== title)
-        this.saved = { pack, title, id: await this.backend.savePack(pack, title) };
+      if (this.saved?.pack !== pack || this.saved.title !== title) {
+        const hostKey = newHostKey();
+        const id = await this.backend.savePack(pack, title, hostKey);
+        rememberHostKey(id, hostKey);
+        this.saved = { pack, title, id };
+      }
       const packId = this.saved.id;
       const session = await this.backend.createSession({
         packId,
@@ -220,6 +225,8 @@ export class HostPage {
       if (typed) localStorage.setItem(NAME_KEY, typed);
       const hostName = typed || this.t('host.name');
       await this.backend.join(session.id, hostName);
+      // housekeeping: this browser's packs and sessions from long ago
+      void this.backend.cleanUp().catch((err) => console.error(err));
       await this.router.navigate(['/s', session.code]);
     } catch (err) {
       console.error(err);
@@ -246,6 +253,12 @@ export class HostPage {
     return Array.from({ length: lines }, (_, i) =>
       i === lines - 1 ? 40 + ((n * 13 + i * 7) % 32) : 88 + ((n * 7 + i * 5) % 10),
     );
+  }
+
+  /** "ტრიპლეტი · 3 ნაწილი" — shows that the question will be played part by part. */
+  protected blitzLabel(parts: number): string {
+    const kind = parts === 2 ? 'blitz.duplet' : parts === 3 ? 'blitz.triplet' : 'blitz.other';
+    return `${this.t(kind)} · ${this.t('blitz.parts', { n: parts })}`;
   }
 
   protected fields(it: ParsedItem): Key[] {

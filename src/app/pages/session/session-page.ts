@@ -10,6 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { Clock } from '../../core/clock';
+import { hostKeyFromHash } from '../../core/host-key';
 import { SessionStore } from '../../core/session-store';
 import { I18n } from '../../i18n/i18n';
 import { cleanCode } from '../../ui/code-input/code-input';
@@ -76,7 +77,13 @@ export class SessionPage {
 
     effect(() => {
       const code = this.cleanCode();
-      untracked(() => void this.store.open(code));
+      untracked(() => {
+        // a host link carries its key after "#"; take it out of the address bar straight away
+        const key = hostKeyFromHash(location.hash);
+        if (key) history.replaceState(history.state, '', location.pathname + location.search);
+        const name = localStorage.getItem('rsr:name') || this.t('host.name');
+        void this.store.open(code, key ? { key, name } : undefined);
+      });
     });
   }
 }
