@@ -16,11 +16,13 @@ import { linkify } from '../../core/links';
 import { NAME_MAX } from '../../core/models';
 import type { ParsedItem, ParsedPack, Warning } from '../../core/parse-pack';
 import { reloadIfStale } from '../../core/stale';
+import { Stats } from '../../core/stats';
 import { remember, stored } from '../../core/storage';
 import { I18n, Key } from '../../i18n/i18n';
 import { Icon } from '../../ui/icon/icon';
 import { SiteHeader } from '../../ui/site-header/site-header';
 import { Spoiler } from '../../ui/spoiler/spoiler';
+import { StatsNote } from '../../ui/stats-note/stats-note';
 
 type Filter = 'all' | 'handout' | 'warn';
 type UploadError = 'doc' | 'type' | 'tooBig' | 'noQuestions' | 'failed' | 'sample';
@@ -36,7 +38,7 @@ const NAME_KEY = 'rsr:name';
 @Component({
   selector: 'app-host-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, SiteHeader, Spoiler],
+  imports: [Icon, SiteHeader, Spoiler, StatsNote],
   templateUrl: './host-page.html',
   styleUrl: './host-page.css',
   host: {
@@ -48,6 +50,7 @@ const NAME_KEY = 'rsr:name';
 export class HostPage {
   private readonly backend = inject(Backend);
   private readonly router = inject(Router);
+  private readonly stats = inject(Stats);
   protected readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
@@ -180,10 +183,10 @@ export class HostPage {
       this.reading.set(null);
       return this.error.set({ kind: 'sample', name });
     }
-    await this.load(file);
+    await this.load(file, true);
   }
 
-  private async load(file: File) {
+  private async load(file: File, sample = false) {
     const fail = (kind: UploadError) => this.error.set({ kind, name: file.name });
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (ext === 'doc') return fail('doc');
@@ -212,6 +215,7 @@ export class HostPage {
     if (!pack) return fail('failed');
     if (!pack.items.length) return fail('noQuestions');
 
+    this.stats.event(sample ? 'sample_loaded' : 'pack_loaded', { questions: pack.items.length });
     this.pack.set(pack);
     this.file.set({ name: file.name, size: formatSize(file.size), at: new Date() });
     this.name.set([pack.title, pack.subtitle].filter(Boolean).join(' — ').slice(0, 80));
@@ -257,6 +261,7 @@ export class HostPage {
       if (typed) remember(NAME_KEY, typed);
       const hostName = typed || this.t('host.name');
       await this.backend.join(session.id, hostName);
+      this.stats.event('game_created', { questions: pack.items.length });
       // housekeeping: this browser's packs and sessions from long ago
       void this.backend.cleanUp().catch((err) => console.error(err));
       await this.router.navigate(['/s', session.code]);

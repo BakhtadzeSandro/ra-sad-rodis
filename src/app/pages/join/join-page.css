@@ -113,6 +113,10 @@ form {
   display: inline-block;
   padding: 10px 0;
 }
+app-stats-note {
+  margin-top: -16px;
+  text-align: center;
+}
 
 /* roomy screens: centre the column instead of pinning the form to the bottom */
 @media (min-width: 720px) and (min-height: 760px) {
@@ -125,6 +129,12 @@ form {
   }
   .hero {
     margin-bottom: 0;
+  }
+  /* sits in the column's bottom padding, so the page stays as tall as it was */
+  app-stats-note {
+    position: absolute;
+    inset: auto 24px 14px;
+    margin: 0;
   }
   .deco {
     top: -120px;

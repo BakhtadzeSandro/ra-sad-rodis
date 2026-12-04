@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 import { Backend, Unsubscribe } from './backend';
 import { Clock } from './clock';
 import { rememberHostKey } from './host-key';
+import { Stats } from './stats';
 import {
   Current,
   Phase,
@@ -29,6 +30,7 @@ const AWAY_MS = 75_000;
 export class SessionStore {
   private readonly backend = inject(Backend);
   private readonly clock = inject(Clock);
+  private readonly stats = inject(Stats);
 
   readonly state = signal<'loading' | 'notFound' | 'ready'>('loading');
   readonly session = signal<Session | null>(null);
@@ -341,9 +343,12 @@ export class SessionStore {
     const session = this.session();
     if (!session) throw new Error('no session');
     const current = await this.publishQuestion(session, 1);
-    await this.backend.updateSession(session.id, (s) =>
-      s.status === 'lobby' ? { status: 'live', startedAt: this.backend.now(), current } : null,
-    );
+    let started = false;
+    await this.backend.updateSession(session.id, (s) => {
+      started = s.status === 'lobby';
+      return started ? { status: 'live', startedAt: this.backend.now(), current } : null;
+    });
+    if (started) this.stats.event('game_started', { players: this.players().length });
   }
 
   startTimer() {
@@ -418,10 +423,13 @@ export class SessionStore {
   async finish(early = false) {
     const session = this.session();
     if (!session) throw new Error('no session');
+    let reached = 0;
     await this.track(() =>
       this.backend.updateSession(session.id, (s) => {
+        reached = 0;
         if (s.status !== 'live') return null;
         if (!early && !(s.current?.phase === 'answer' && s.current.n >= s.total)) return null;
+        reached = s.current?.n ?? 1;
         // a device that took the game over a moment ago may not have the list of players yet:
         // better no count than "0 players" on everyone's closing screen
         const playerCount = this.players().length;
@@ -432,6 +440,11 @@ export class SessionStore {
         };
       }),
     );
+    if (reached)
+      this.stats.event(early ? 'game_stopped' : 'game_finished', {
+        players: this.players().length,
+        questions: reached,
+      });
     void this.backend.clearMedia(session.id).catch(() => {});
   }
 

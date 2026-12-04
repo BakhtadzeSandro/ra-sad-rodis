@@ -90,6 +90,23 @@ Question text…
   sessions older than 7 days and packs older than 30 days are deleted. (Automatic expiry by
   Firestore itself needs a paid plan.) Data of a host who never returns stays.
 
+### Visit statistics
+
+Visits and games are counted with Google Analytics (free); the numbers are on the **Analytics**
+page of the Firebase console. `src/app/core/stats.ts` is all of it.
+
+- **Page views.** Google's script reports every full page load by itself, with the page's
+  address and tab title — so a game shows up as `/s/CODE` under its pack's title. Page changes
+  inside the app are reported by the app in the same form. (If "Page changes based on browser
+  history events" is ever switched on in the data stream's enhanced measurement, those would be
+  counted twice — leave it off.)
+- **Game events**, numbers only — no names, codes or pack titles: `pack_loaded`,
+  `sample_loaded`, `game_created`, `game_joined`, `game_started`, `game_finished`,
+  `game_stopped` (ended early from the host's menu). Demo games send none of them.
+- **Not counted:** the dev server, automated browsers (the test scripts), and anyone who pressed
+  "turn off" in the line at the bottom of the home and upload pages. That switch is remembered
+  in the browser and removes Google's cookies.
+
 ### Who can read what (`firestore.rules`)
 
 | Data                              | Read                                           | Write                                                    |

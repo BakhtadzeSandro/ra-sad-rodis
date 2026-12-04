@@ -11,12 +11,14 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Backend } from '../../core/backend';
 import { CODE_LENGTH, NAME_MAX } from '../../core/models';
+import { Stats } from '../../core/stats';
 import { I18n, Key } from '../../i18n/i18n';
 import { CodeInput, Rejected } from '../../ui/code-input/code-input';
 import { DemoBadge } from '../../ui/demo-badge/demo-badge';
 import { Icon } from '../../ui/icon/icon';
 import { LangSwitch } from '../../ui/lang-switch/lang-switch';
 import { MinuteRing } from '../../ui/minute-ring/minute-ring';
+import { StatsNote } from '../../ui/stats-note/stats-note';
 
 const NAME_KEY = 'rsr:name';
 type JoinError = 'codeShort' | 'code' | 'ended' | 'name' | 'failed';
@@ -25,13 +27,14 @@ type JoinError = 'codeShort' | 'code' | 'ended' | 'name' | 'failed';
 @Component({
   selector: 'app-join-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CodeInput, DemoBadge, Icon, LangSwitch, MinuteRing],
+  imports: [RouterLink, CodeInput, DemoBadge, Icon, LangSwitch, MinuteRing, StatsNote],
   styleUrl: './join-page.css',
   templateUrl: './join-page.html',
 })
 export class JoinPage {
   private readonly backend = inject(Backend);
   private readonly router = inject(Router);
+  private readonly stats = inject(Stats);
   protected readonly t = inject(I18n).t;
   protected readonly nameMax = NAME_MAX;
 
@@ -84,6 +87,7 @@ export class JoinPage {
       if (!id || !session) return this.error.set('code');
       if (session.status === 'ended') return this.error.set('ended');
       await this.backend.join(id, name);
+      this.stats.event('game_joined');
       try {
         localStorage.setItem(NAME_KEY, name);
       } catch {
