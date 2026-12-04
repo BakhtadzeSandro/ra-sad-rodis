@@ -6,13 +6,17 @@
 //  - with APPCHECK_DEBUG_TOKEN set, that debug token is exchanged for real App Check tokens.
 //    Create one in the Firebase console: App Check → Apps → ⋮ → Manage debug tokens.
 //    It is a secret — keep it in your shell, never in the repo.
+import { readFileSync } from 'node:fs';
 import { CustomProvider, initializeAppCheck } from 'firebase/app-check';
 
+// the site's own config file, which is kept out of the repository
+const source = readFileSync(new URL('../src/app/core/firebase-config.ts', import.meta.url), 'utf8');
+const field = (name) => source.match(new RegExp(`${name}: '([^']+)'`))?.[1];
 export const config = {
-  apiKey: 'AIzaSyBk_U6RrYRutfEQqIF-uNWwz85ntk1NIfM',
-  authDomain: 'rasadrodis-aabb3.firebaseapp.com',
-  projectId: 'rasadrodis-aabb3',
-  appId: '1:908059175756:web:66379e1a48575108263de9',
+  apiKey: field('apiKey'),
+  authDomain: field('authDomain'),
+  projectId: field('projectId'),
+  appId: field('appId'),
 };
 
 const plainFetch = globalThis.fetch;

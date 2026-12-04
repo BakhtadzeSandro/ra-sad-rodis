@@ -4,6 +4,7 @@
   },
   "hosting": {
     "public": "dist/ra-sad-rodis/browser",
+    "predeploy": ["node scripts/ensure-config.mjs --deploy"],
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {

@@ -119,8 +119,8 @@ page of the Firebase console. `src/app/core/stats.ts` is all of it.
 | `sessions/{id}/media/{q3,a3…}`    | anyone who has the session id                  | its host only                                            |
 | `sessions/{id}/players/{uid}`     | anyone signed in                               | each player, their own entry; the host may remove one    |
 
-The Firebase config in `src/app/core/firebase-config.ts` is a public identifier, not a secret —
-every visitor's browser receives it. The rules above are what protect the data. On top of them:
+The Firebase config (see below) is a public identifier, not a secret — every visitor's browser
+receives it. The rules above are what protect the data. On top of them:
 the API key only works from the site's own addresses, App Check tells the real site apart from
 scripts, and the hosting sends a strict content security policy (`firebase.json`).
 
@@ -151,6 +151,13 @@ npm test             # unit tests (parser, demo backend, code input)
 npm run build        # production build into dist/
 npm run e2e          # builds, then plays a whole game in headless Chrome (needs Chrome installed)
 ```
+
+**Firebase config.** `src/app/core/firebase-config.ts` — which Firebase project the app talks to
+— is not in the repository. `npm install` creates it from `firebase-config.example.ts` when it is
+missing; with those placeholders the app builds, the tests run and demo mode works. For the real
+project, replace them: `npx firebase-tools apps:sdkconfig WEB` prints the values, and the App
+Check key is in the Firebase console (App Check → Apps). A build made with the placeholders is
+refused at deploy.
 
 **Demo mode** keeps all data in the browser instead of Firebase — useful for trying things out
 without touching real data. Open any page with `?demo=1` to turn it on; it lasts as long as that

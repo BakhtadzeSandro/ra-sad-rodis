@@ -47,5 +47,9 @@ Thumbs.db
 /fixtures/sample-pack.docx
 *.zip
 
-# Firebase CLI cache
+# Firebase CLI cache and logs
 /.firebase/
+firebase-debug.log
+
+# The Firebase project's config: `npm install` makes it from firebase-config.example.ts
+/src/app/core/firebase-config.ts
