@@ -104,7 +104,7 @@
   </main>
 }
 
-<div class="dock">
+<div class="dock" appDock>
   @if (cur && showRing()) {
     <div class="timer-bar" [class.hot]="hot()" [class.idle]="!running()" aria-hidden="true">
       <app-minute-ring

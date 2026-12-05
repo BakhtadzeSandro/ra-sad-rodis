@@ -1,0 +1,207 @@
+@if (chat.available()) {
+  @if (chat.open()) {
+    <section
+      #panel
+      class="panel"
+      tabindex="-1"
+      role="region"
+      [attr.aria-label]="t('chat.title')"
+      (keydown.escape)="close()"
+    >
+      <div class="in">
+        <header>
+          <h2>{{ t('chat.title') }}</h2>
+          @if (behind(); as game) {
+            <button
+              type="button"
+              class="game"
+              [class.answer]="game.answer"
+              [class.hot]="game.left !== null && game.left <= 10"
+              [title]="t('chat.toGame')"
+              (click)="close()"
+            >
+              <span class="sr-only">{{ t('chat.toGame') }}: </span>
+              @if (game.answer) {
+                <app-icon name="eye" [size]="16" />{{ t('chat.answerOut') }}
+              } @else {
+                {{ t('game.question') }} <span class="mono">{{ game.n }}</span>
+                @if (game.left !== null) {
+                  <span class="left mono" aria-live="off">{{ game.left }}</span>
+                }
+              }
+            </button>
+          }
+          <button
+            type="button"
+            class="x"
+            [attr.aria-label]="t('chat.close')"
+            [title]="t('chat.close')"
+            (click)="close()"
+          >
+            <app-icon name="x" [size]="20" [stroke]="2" />
+          </button>
+        </header>
+
+        @if (store.isHost() && chat.muted().length) {
+          <div class="muted" role="group" [attr.aria-label]="t('chat.mutedList')">
+            <span class="muted-label">{{ t('chat.mutedList') }}</span>
+            @for (m of chat.muted(); track m.uid) {
+              <button
+                type="button"
+                class="unmute"
+                [attr.aria-label]="t('chat.unmute', { name: m.name })"
+                [title]="t('chat.unmute', { name: m.name })"
+                (click)="unmute(m.uid)"
+              >
+                <span>{{ m.name }}</span><app-icon name="x" [size]="14" [stroke]="2" />
+              </button>
+            }
+          </div>
+        }
+
+        <div #scroller class="scroller" (scroll)="onScroll()">
+          @if (chat.lines().length) {
+            <ol class="list" role="log" aria-live="polite">
+              @for (m of chat.lines(); track m.id) {
+                <li [class.mine]="m.mine" [class.lead]="m.lead">
+                  @if (m.lead) {
+                    <p class="who">
+                      @if (!m.mine) {
+                        <span class="name">{{ m.name }}</span>
+                      }
+                      @if (m.host && !m.mine) {
+                        <span class="host">{{ t('host.name') }}</span>
+                      }
+                      <time>{{ time(m.at) }}</time>
+                    </p>
+                  }
+                  <div class="row">
+                    <p class="bubble">{{ m.text }}</p>
+                    @if (store.isHost()) {
+                      <button
+                        type="button"
+                        class="act"
+                        [attr.aria-expanded]="menuFor() === m.id"
+                        [attr.aria-label]="t('chat.actions', { name: m.name })"
+                        [title]="t('chat.actions', { name: m.name })"
+                        (click)="toggleMenu(m.id)"
+                      >
+                        <app-icon name="more" [size]="18" [stroke]="2.5" />
+                      </button>
+                    }
+                  </div>
+                  @if (store.isHost() && menuFor() === m.id) {
+                    <div class="acts">
+                      <button type="button" class="danger" (click)="remove(m)">
+                        {{ t('chat.delete') }}
+                      </button>
+                      @if (!m.mine) {
+                        <button type="button" (click)="mute(m)">
+                          {{ t('chat.mute', { name: m.name }) }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ol>
+          } @else {
+            <div class="empty">
+              <app-icon name="chat" [size]="30" [stroke]="1.5" />
+              <p>{{ t('chat.empty') }}</p>
+              <p class="rule">
+                {{ t('chat.rule') }}
+                @if (store.session()?.chatLock) {
+                  {{ t('chat.ruleLock') }}
+                }
+              </p>
+            </div>
+          }
+        </div>
+
+        <div class="jump-row">
+          @if (below()) {
+            <button type="button" class="jump" (click)="toEnd()">
+              {{ t('chat.newBelow') }}<app-icon name="down" [size]="16" [stroke]="2" />
+            </button>
+          }
+        </div>
+
+        <footer>
+          @if (chat.error(); as error) {
+            <p class="error" role="alert">
+              {{ t(error === 'send' ? 'chat.sendErr' : 'chat.actionErr') }}
+            </p>
+          }
+          @switch (chat.block()) {
+            @case ('playing') {
+              <p class="state" role="status">
+                <app-icon name="lock" [size]="18" />{{ t('chat.locked') }}
+              </p>
+            }
+            @case ('muted') {
+              <p class="state" role="status">
+                <app-icon name="lock" [size]="18" />{{ t('chat.muted') }}
+              </p>
+            }
+            @case ('offline') {
+              <p class="state" role="status">
+                <span class="spinner" aria-hidden="true"></span>{{ t('chat.offline') }}
+              </p>
+            }
+            @case ('closed') {
+              <p class="state" role="status">
+                <app-icon name="lock" [size]="18" />{{ t('chat.closed') }}
+              </p>
+            }
+            @default {
+              <form class="composer" novalidate (submit)="send($event)">
+                <input
+                  #box
+                  class="input"
+                  type="text"
+                  autocomplete="off"
+                  enterkeyhint="send"
+                  [maxLength]="max"
+                  [attr.aria-label]="t('chat.placeholder')"
+                  [placeholder]="t('chat.placeholder')"
+                  [value]="chat.draft()"
+                  (input)="type(box.value)"
+                />
+                <button
+                  type="submit"
+                  class="send"
+                  [disabled]="!chat.canSend() || !chat.draft().trim()"
+                  [attr.aria-label]="t('chat.send')"
+                  [title]="t('chat.send')"
+                >
+                  <app-icon name="send" [size]="20" [stroke]="2" />
+                </button>
+              </form>
+              @if (counting()) {
+                <p class="count mono" [class.full]="chat.draft().length >= max">
+                  {{ chat.draft().length }} / {{ max }}
+                </p>
+              }
+            }
+          }
+        </footer>
+      </div>
+    </section>
+  } @else {
+    <button
+      #launcher
+      type="button"
+      class="launcher"
+      [class.unread]="chat.unread() > 0"
+      [attr.aria-label]="label()"
+      (click)="show()"
+    >
+      <app-icon name="chat" [size]="22" />
+      <span class="word">{{ t('chat.title') }}</span>
+      @if (chat.unread(); as n) {
+        <span class="badge mono" aria-hidden="true">{{ n > 99 ? '99+' : n }}</span>
+      }
+    </button>
+  }
+}

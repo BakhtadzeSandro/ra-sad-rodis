@@ -16,6 +16,7 @@ import { I18n } from '../../../i18n/i18n';
 import { Icon } from '../../../ui/icon/icon';
 import { AnswerPanel } from '../../../ui/answer-panel/answer-panel';
 import { DemoBadge } from '../../../ui/demo-badge/demo-badge';
+import { Dock } from '../../../ui/dock/dock';
 import { LangSwitch } from '../../../ui/lang-switch/lang-switch';
 import { MinuteRing } from '../../../ui/minute-ring/minute-ring';
 import { Wordmark } from '../../../ui/wordmark/wordmark';
@@ -25,7 +26,7 @@ import { HostBar } from '../host-bar/host-bar';
 @Component({
   selector: 'app-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnswerPanel, DemoBadge, HostBar, Icon, LangSwitch, MinuteRing, Wordmark],
+  imports: [AnswerPanel, DemoBadge, Dock, HostBar, Icon, LangSwitch, MinuteRing, Wordmark],
   styleUrl: './game.css',
   templateUrl: './game.html',
 })

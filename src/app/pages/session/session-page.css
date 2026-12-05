@@ -1,3 +1,21 @@
 :host {
   display: block;
 }
+/* the chat button floats over the bottom corner: pages leave this much free under their last line */
+:host(.chat-on) {
+  --chat-pad: 20px;
+}
+@media (max-width: 720px) {
+  :host(.chat-on) {
+    --chat-pad: 48px;
+  }
+}
+/* Wide screens: the open chat takes a column of its own and the game keeps the rest — never less
+   than 1000px, the narrowest its two columns are laid out for. */
+@media (min-width: 1280px) {
+  :host(.chat-open) {
+    --chat-w: clamp(280px, 100vw - 1000px, 380px);
+    --stage: calc(100vw - var(--chat-w));
+    padding-right: var(--chat-w);
+  }
+}

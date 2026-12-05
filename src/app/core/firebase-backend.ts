@@ -23,10 +23,12 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { Backend, NewSession } from './backend';
+import type { FirebaseChat } from './firebase-chat';
 import { appCheckSiteKey, firebaseConfig } from './firebase-config';
-import { Player, Session, User } from './models';
+import { ChatFeed, ChatRoom, Player, Session, User } from './models';
 import { ParsedAnswer, ParsedPack, ParsedQuestion } from './parse-pack';
 import { randomCode } from './local-backend';
+import { reloadIfStale } from './stale';
 import { stored } from './storage';
 
 /** One batch stays well under Firestore's 10 MB request limit even when questions carry images. */
@@ -194,6 +196,7 @@ export class FirebaseBackend extends Backend {
         code,
         timer: { enabled: true, seconds: 60 },
         status: 'lobby',
+        chat: true,
         createdAt: this.now(),
         startedAt: null,
         endedAt: null,
@@ -361,6 +364,54 @@ export class FirebaseBackend extends Backend {
         cb(snap.exists() ? toPlayer(snap.id, snap.data({ serverTimestamps: 'estimate' })) : null),
       (err) => console.error(err),
     );
+  }
+
+  // ── Chat ─────────────────────────────────────────────────
+  private chatLoading?: Promise<FirebaseChat>;
+
+  /** The chat has a database and a library of its own; both are fetched when a session first needs them. */
+  private chat(): Promise<FirebaseChat> {
+    if (!this.app.options.databaseURL)
+      return Promise.reject(new Error('no chat database in the Firebase config'));
+    return (this.chatLoading ??= import('./firebase-chat').then(
+      // its rooms go at the age their sessions do
+      (m) => new m.FirebaseChat(this.app, () => this.now() - SESSION_DAYS * DAY),
+      (err) => {
+        this.chatLoading = undefined;
+        throw err;
+      },
+    ));
+  }
+
+  watchChat(room: ChatRoom, feed: ChatFeed) {
+    let stopped = false;
+    let stop = () => {};
+    this.chat().then(
+      (chat) => {
+        if (!stopped) stop = chat.watch(room, feed);
+      },
+      (err) => reloadIfStale(err) || console.warn(err),
+    );
+    return () => {
+      stopped = true;
+      stop();
+    };
+  }
+
+  async openChat(room: ChatRoom, open: boolean) {
+    await (await this.chat()).open(room, open);
+  }
+
+  async sendChat(room: ChatRoom, name: string, text: string) {
+    await (await this.chat()).send(room, this.uid, name, text);
+  }
+
+  async deleteChatMessage(room: ChatRoom, id: string) {
+    await (await this.chat()).remove(room, id);
+  }
+
+  async muteInChat(room: ChatRoom, uid: string, muted: boolean, drop: string[] = []) {
+    await (await this.chat()).mute(room, uid, muted, drop);
   }
 
   /**

@@ -2,29 +2,33 @@
   <app-status-banner [text]="text" />
 }
 
-@switch (view()) {
-  @case ('loading') {
-    <app-splash [text]="t('session.loading')" />
+<div class="stage" [attr.inert]="covered() ? '' : null">
+  @switch (view()) {
+    @case ('loading') {
+      <app-splash [text]="t('session.loading')" />
+    }
+    @case ('notFound') {
+      <app-notice [text]="t('join.err.code')" [action]="t('session.home')" />
+    }
+    @case ('ended') {
+      <app-notice [text]="t('join.err.ended')" [action]="t('session.home')" />
+    }
+    @case ('end') {
+      <app-end />
+    }
+    @case ('join') {
+      <app-join-page [code]="cleanCode()" />
+    }
+    @case ('lobby') {
+      <app-lobby />
+    }
+    @case ('waiting') {
+      <app-waiting />
+    }
+    @case ('live') {
+      <app-game />
+    }
   }
-  @case ('notFound') {
-    <app-notice [text]="t('join.err.code')" [action]="t('session.home')" />
-  }
-  @case ('ended') {
-    <app-notice [text]="t('join.err.ended')" [action]="t('session.home')" />
-  }
-  @case ('end') {
-    <app-end />
-  }
-  @case ('join') {
-    <app-join-page [code]="cleanCode()" />
-  }
-  @case ('lobby') {
-    <app-lobby />
-  }
-  @case ('waiting') {
-    <app-waiting />
-  }
-  @case ('live') {
-    <app-game />
-  }
-}
+</div>
+
+<app-chat />

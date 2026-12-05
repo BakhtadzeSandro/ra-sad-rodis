@@ -23,7 +23,19 @@ Live: https://rasadrodis.online
 5. After the last question everyone sees the closing screen. The host can start another session
    with the same pack; players get a button that takes them straight into it.
 
-There is no chat, no answer submission and no scoring — teams discuss and keep score themselves.
+There is no answer submission and no scoring — teams discuss and keep score themselves.
+
+**Chat.** Every session has a text chat for the people in it, on unless the host switches it off
+(in the lobby, or in the **⋯** menu during the game). It is open the whole time, so a question
+can be talked over while it is played. Where teams compete, the host switches on **lock during
+questions** (same two places): the chat is then shut from the moment a question appears until
+its answer is shown, so nobody can type the answer for the other teams. Messages are one line,
+up to 200 characters, one every two seconds per person. The host can delete a message or silence
+someone (which also removes what they wrote). Swear words — Georgian, Georgian typed in Latin
+letters, Russian, English — are replaced with asterisks. On wide screens the chat sits beside
+the game. On phones and tablets it opens over the whole screen, and its header then shows what
+the game is doing behind it: the question's number, the seconds left, and when the answer is
+out. With the lock on it closes by itself when a question starts.
 
 ## Pack format
 
@@ -73,8 +85,8 @@ Question text…
 - **Typefaces** are served from the site itself: Noto Serif Georgian for headings and numbers,
   Noto Sans Georgian for text, JetBrains Mono for codes and the clock (all under the SIL Open
   Font License, installed from Fontsource).
-- **Firebase**: anonymous sign-in, Firestore and Hosting, all on the free Spark plan. There is no
-  custom server.
+- **Firebase**: anonymous sign-in, Firestore, Realtime Database (the chat only) and Hosting, all
+  on the free Spark plan. There is no custom server.
 - **The host's browser runs the game.** It reads the private pack and publishes one question at a
   time into the public session. An answer is fetched and published only at the moment it is
   revealed, so nobody — not even the host's own screen — holds it early.
@@ -89,6 +101,30 @@ Question text…
 - **Old data is removed by the host's browser.** Each time a host creates a session, their own
   sessions older than 7 days and packs older than 30 days are deleted. (Automatic expiry by
   Firestore itself needs a paid plan.) Data of a host who never returns stays.
+
+### The chat
+
+- **A database of its own.** Messages live in Firebase Realtime Database, not in Firestore.
+  Firestore's free plan counts every read, and a chat is nothing but reads (20 people × 300
+  messages is 6,000 of them); a busy chat, or someone flooding one, could use up the day's quota
+  and stop every game. Realtime Database bills by size and traffic instead, and if its free
+  limits are ever hit only the chat stops. `src/app/core/firebase-chat.ts` is all of it, fetched
+  (with the library) when a session first shows a chat.
+- **A room belongs to its host**: `chats/{host}/{session}`. That is how the rules tell the host
+  apart without looking the session up, which this database cannot do. A device that takes the
+  game over with the host link therefore starts a new, empty room, and everyone moves to it.
+- **The lock is in the database.** With "lock during questions" on (`chatLock` in the session),
+  the host's device keeps the room's `open` flag in step with the game, and the rules refuse
+  messages to a room that is not open — whatever a browser sends. Every screen also locks itself
+  from the state of the game, so nothing waits for that flag.
+- **The word filter** (`chat-filter.ts`) runs in the browser, on what is sent and again on what
+  is shown, names included — so a message from a modified browser is still starred out on
+  everyone else's screen. English comes from the `obscenity` library; the Georgian and Russian
+  lists are in the file. It catches the common words, not every spelling round them: the host's
+  delete, silence and off switch are for the rest.
+- **One line per device.** The free plan takes 100 devices connected to the chat at the same
+  time, across all games. A device connects only while it is in a session whose chat is on.
+- **Rooms are deleted** a week after they were made, when their host next hosts a game.
 
 ### Visit statistics
 
@@ -107,7 +143,7 @@ page of the Firebase console. `src/app/core/stats.ts` is all of it.
   "turn off" in the line at the bottom of the home and upload pages. That switch is remembered
   in the browser and removes Google's cookies.
 
-### Who can read what (`firestore.rules`)
+### Who can read what (`firestore.rules`, `database.rules.json`)
 
 | Data                              | Read                                           | Write                                                    |
 | --------------------------------- | ---------------------------------------------- | -------------------------------------------------------- |
@@ -118,6 +154,19 @@ page of the Firebase console. `src/app/core/stats.ts` is all of it.
 | `sessions/{id}`                   | anyone who has the id                          | its host only; a host-key holder may take it over        |
 | `sessions/{id}/media/{q3,a3…}`    | anyone who has the session id                  | its host only                                            |
 | `sessions/{id}/players/{uid}`     | anyone signed in                               | each player, their own entry; the host may remove one    |
+
+The chat (Realtime Database):
+
+| Data                                  | Read                                     | Write                                                                                                                                   |
+| ------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `chats/{host}`                        | that host only (to find their old rooms) | —                                                                                                                                       |
+| `chats/{host}/{session}`              | its host                                 | its host: makes, opens, shuts and deletes the room                                                                                      |
+| `…/open`, `…/muted`                   | anyone signed in who has the room's ids  | the host only                                                                                                                           |
+| `…/messages` (the latest 200 at most) | anyone signed in who has the room's ids  | anyone signed in, a new message under their own id — if the room is open, they are not silenced and 2 s have passed; deleting: the host |
+| `…/last/{uid}`                        | the host                                 | each person their own, only together with a message                                                                                     |
+
+A room's ids are the session's id and its host's id, both of which anyone with the invite code
+can read — so the chat is exactly as private as the game: whoever has the code can follow it.
 
 The Firebase config (see below) is a public identifier, not a secret — every visitor's browser
 receives it. The rules above are what protect the data. On top of them:
@@ -136,10 +185,10 @@ src/app/
     session/   /s/CODE — lobby, waiting room, game, host bar, end screen
   ui/          small shared pieces: minute ring, code input, answer panel, icons…
   i18n/        ka.json, en.json and the tiny translation service
-e2e/           a whole game played in a real browser (demo mode)
+e2e/           a whole game, and the chat, played in a real browser (demo mode)
 scripts/       demo pack generator, checks against the real Firebase project
 docs/handoff/  the original design handoff (spec + screen designs)
-firestore.rules, firebase.json   database rules and hosting config
+firestore.rules, database.rules.json, firebase.json   database rules and hosting config
 ```
 
 ## Development
@@ -147,17 +196,17 @@ firestore.rules, firebase.json   database rules and hosting config
 ```bash
 npm install
 npm start            # http://localhost:4200
-npm test             # unit tests (parser, demo backend, code input)
+npm test             # unit tests (parser, demo backend, code input, chat filter)
 npm run build        # production build into dist/
-npm run e2e          # builds, then plays a whole game in headless Chrome (needs Chrome installed)
+npm run e2e          # builds, then plays a game and uses the chat in headless Chrome (needs Chrome)
 ```
 
 **Firebase config.** `src/app/core/firebase-config.ts` — which Firebase project the app talks to
 — is not in the repository. `npm install` creates it from `firebase-config.example.ts` when it is
 missing; with those placeholders the app builds, the tests run and demo mode works. For the real
-project, replace them: `npx firebase-tools apps:sdkconfig WEB` prints the values, and the App
-Check key is in the Firebase console (App Check → Apps). A build made with the placeholders is
-refused at deploy.
+project, replace them: `npx firebase-tools apps:sdkconfig WEB` prints the values (`databaseURL`,
+the chat's database, among them), and the App Check key is in the Firebase console (App Check →
+Apps). A build made with the placeholders is refused at deploy.
 
 **Demo mode** keeps all data in the browser instead of Firebase — useful for trying things out
 without touching real data. Open any page with `?demo=1` to turn it on; it lasts as long as that
@@ -180,7 +229,7 @@ commit it.
   `localStorage.setItem('rsr:appcheck-debug', '<token>')` once in the browser console.
   Demo mode needs none of this.
 
-Every push runs the unit tests, a build and the browser game on GitHub Actions
+Every push runs the unit tests, a build and the two browser tests on GitHub Actions
 (`.github/workflows/ci.yml`).
 
 ## Deploy
@@ -188,8 +237,11 @@ Every push runs the unit tests, a build and the browser game on GitHub Actions
 ```bash
 npx firebase-tools login                                   # once
 npm run build
-npx firebase-tools deploy --only hosting,firestore:rules
+npx firebase-tools deploy --only hosting,firestore:rules,database
 ```
+
+`database` is the chat's rules (`database.rules.json`). A new Firebase project needs its
+Realtime Database created once (console → Build → Realtime Database), in a European location.
 
 ## Known limits
 
@@ -203,3 +255,11 @@ npx firebase-tools deploy --only hosting,firestore:rules
 - The host's tab must stay open (it may be in the background) for the timer to reveal answers
   automatically.
 - Anyone can create sessions from the site — there is no host allow-list.
+- The chat takes 100 connected devices at a time on the free plan (all games together); the
+  101st sees "no connection to the chat" and plays on without it. The chat's database holds 1 GB
+  and serves 10 GB a month; a message is about 150 bytes.
+- The chat has no moderation other than the host and the word filter, and someone removed from
+  a game or silenced can come back under another name. Until App Check is enforced, a script
+  can also write to the chat's database directly — within the rules above, and it can only ever
+  fill the chat, not touch the games.
+- A takeover starts a new chat room; what was written before stays in the old one, unseen.

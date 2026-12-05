@@ -22,6 +22,8 @@ export type IconName =
   | 'mute'
   | 'more'
   | 'reset'
+  | 'chat'
+  | 'send'
   | 'x';
 
 @Component({

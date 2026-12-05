@@ -1,0 +1,456 @@
+:host {
+  display: contents;
+}
+
+/* ── The button ───────────────────────────────────────── */
+.launcher {
+  position: fixed;
+  /* above the page, below the host bar's menu, which may open over this corner */
+  z-index: 1;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  /* just above whatever is docked at the bottom of the game: the timer, the host bar */
+  bottom: calc(max(var(--dock-h, 0px), env(safe-area-inset-bottom, 0px)) + 16px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 18px 0 16px;
+  border: 1px solid var(--line-3);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.9);
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.launcher:hover {
+  background: var(--line);
+}
+.launcher.unread {
+  border-color: var(--accent);
+}
+.launcher app-icon {
+  color: var(--accent);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── The panel: over the whole screen… ────────────────── */
+.panel {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  /* the part of the screen the on-screen keyboard leaves free (set by the component) */
+  top: var(--seen-top, 0px);
+  height: var(--seen-height, 100dvh);
+  display: flex;
+  justify-content: center;
+  background: var(--bg);
+  outline: 0;
+}
+.in {
+  width: 100%;
+  max-width: 680px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
+@media (min-width: 720px) {
+  .in {
+    border-inline: 1px solid var(--line);
+  }
+}
+
+/* …and beside the game where there is room for both */
+@media (min-width: 1280px) {
+  .panel {
+    left: auto;
+    top: 0;
+    width: var(--chat-w, 360px);
+    height: 100dvh;
+    border-left: 1px solid var(--line-2);
+  }
+  .in {
+    max-width: none;
+    border: 0;
+  }
+}
+
+header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 10px 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+/* what the game is doing behind a full-screen chat; a tap goes back to it */
+.game {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.game .mono {
+  color: var(--text);
+  font-weight: 700;
+}
+.game .left {
+  min-width: 2ch;
+  padding-left: 8px;
+  border-left: 1px solid var(--line-2);
+  text-align: right;
+}
+.game.hot .left {
+  color: var(--accent);
+}
+.game.answer {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+}
+.x:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.muted {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-height: 96px;
+  overflow-y: auto;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.muted-label {
+  margin-right: 2px;
+}
+.unmute {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--line-3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.unmute span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unmute:hover {
+  background: var(--panel-2);
+}
+
+/* ── Messages ─────────────────────────────────────────── */
+.scroller {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 16px 16px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.list {
+  /* a short conversation sits at the bottom, next to where the next message is typed */
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+li.lead:not(:first-child) {
+  margin-top: 12px;
+}
+li.mine {
+  align-items: flex-end;
+}
+.who {
+  max-width: 100%;
+  margin-bottom: 4px;
+  padding: 0 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.host {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.row {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.mine .row {
+  flex-direction: row-reverse;
+}
+.bubble {
+  min-width: 0;
+  max-width: 46ch;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.mine .bubble {
+  background: rgba(242, 179, 61, 0.16);
+}
+.act {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--faint);
+}
+.act:hover,
+.act[aria-expanded='true'] {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.acts {
+  max-width: 100%;
+  margin: 6px 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mine .acts {
+  justify-content: flex-end;
+}
+.acts button {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-3);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.acts button:hover {
+  background: var(--panel-2);
+}
+.acts .danger {
+  color: var(--hot-text);
+}
+
+.empty {
+  margin: auto;
+  padding: 24px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.empty app-icon {
+  color: var(--line-3);
+}
+.rule {
+  max-width: 34ch;
+  font-size: 14px;
+  color: var(--faint);
+}
+
+.jump-row {
+  flex: none;
+  position: relative;
+  height: 0;
+}
+.jump {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.9);
+}
+
+/* ── Writing ──────────────────────────────────────────── */
+footer {
+  flex: none;
+  padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+}
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.composer .input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+}
+.send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: background 0.15s;
+}
+.send:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.count {
+  padding: 6px 60px 0 0;
+  text-align: right;
+  font-size: 12px;
+  color: var(--muted);
+}
+.count.full {
+  color: var(--hot-text);
+}
+.state {
+  min-height: 48px;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.state app-icon,
+.state .spinner {
+  flex: none;
+  color: var(--accent);
+}
+.error {
+  padding: 0 8px 8px;
+  font-size: 13.5px;
+  color: var(--hot-text);
+}
+
+/* ── Phones ───────────────────────────────────────────── */
+@media (max-width: 720px) {
+  .launcher {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    justify-content: center;
+  }
+  .word {
+    display: none;
+  }
+  .badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    box-shadow: 0 0 0 3px var(--bg);
+  }
+  .scroller {
+    padding: 12px 12px 10px;
+  }
+  footer {
+    padding: 10px 10px max(10px, env(safe-area-inset-bottom, 0px));
+  }
+}

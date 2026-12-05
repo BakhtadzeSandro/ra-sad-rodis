@@ -72,6 +72,21 @@
                 </button>
               </form>
             }
+            <button type="button" class="item" [disabled]="chat.switching()" (click)="toggleChat()">
+              <app-icon name="chat" />{{ t(chatOn() ? 'hostbar.chatOff' : 'hostbar.chatOn') }}
+            </button>
+            @if (chatOn()) {
+              <button
+                type="button"
+                class="item"
+                [disabled]="chat.switching()"
+                (click)="toggleChatLock()"
+              >
+                <app-icon name="lock" />{{
+                  t(chatLock() ? 'hostbar.chatLockOff' : 'hostbar.chatLockOn')
+                }}
+              </button>
+            }
             @if (confirmEnd()) {
               <div class="confirm" role="alert">
                 <p>{{ t('hostbar.endConfirm') }}</p>

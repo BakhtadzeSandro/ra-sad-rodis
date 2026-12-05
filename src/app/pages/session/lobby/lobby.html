@@ -92,6 +92,47 @@
         }
       </div>
 
+      <div class="timer divided">
+        <div class="timer-row">
+          <div class="timer-text">
+            <p id="ch" class="label">{{ t('lobby.chat') }}</p>
+            <p class="timer-note">{{ t(s.chat ? 'lobby.chatOn' : 'lobby.chatOff') }}</p>
+          </div>
+          <button
+            type="button"
+            class="switch-btn"
+            role="switch"
+            aria-labelledby="ch"
+            [attr.aria-checked]="!!s.chat"
+            [disabled]="chat.switching()"
+            (click)="toggleChat()"
+          >
+            <span class="switch-track big" aria-hidden="true"></span>
+          </button>
+        </div>
+        @if (s.chat) {
+          <div class="timer-row sub">
+            <div class="timer-text">
+              <p id="chl" class="label">{{ t('lobby.chatLock') }}</p>
+              <p class="timer-note">
+                {{ t(s.chatLock ? 'lobby.chatLockOn' : 'lobby.chatLockOff') }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="switch-btn"
+              role="switch"
+              aria-labelledby="chl"
+              [attr.aria-checked]="!!s.chatLock"
+              [disabled]="chat.switching()"
+              (click)="toggleChatLock()"
+            >
+              <span class="switch-track big" aria-hidden="true"></span>
+            </button>
+          </div>
+        }
+      </div>
+
       @if (hostLink()) {
         <div class="hostlink divided">
           <p class="label">{{ t('lobby.hostLink') }}</p>

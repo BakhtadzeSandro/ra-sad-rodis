@@ -461,7 +461,11 @@ export class SessionStore {
         total: old.total,
         handoutCount: old.handoutCount,
       });
-      await this.backend.updateSession(fresh.id, () => ({ timer: old.timer }));
+      await this.backend.updateSession(fresh.id, () => ({
+        timer: old.timer,
+        ...(old.chat === undefined ? {} : { chat: old.chat }),
+        ...(old.chatLock ? { chatLock: true } : {}),
+      }));
       await this.backend.join(fresh.id, this.me()?.name ?? hostName);
       await this.backend.updateSession(old.id, () => ({ nextCode: fresh.code }));
       code = fresh.code;

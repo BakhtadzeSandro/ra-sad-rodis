@@ -1,12 +1,26 @@
 import { Injectable, signal } from '@angular/core';
 import { Backend, NewSession, Unsubscribe } from './backend';
-import { CODE_ALPHABET, CODE_LENGTH, Player, Session, User } from './models';
+import {
+  CHAT_GAP_MS,
+  CHAT_HISTORY,
+  CHAT_TEXT_MAX,
+  CODE_ALPHABET,
+  CODE_LENGTH,
+  ChatFeed,
+  ChatMessage,
+  ChatRoom,
+  NAME_MAX,
+  Player,
+  Session,
+  User,
+} from './models';
 import { ParsedAnswer, ParsedPack, ParsedQuestion } from './parse-pack';
 
 const P = 'rsr:';
 const DAY = 24 * 60 * 60 * 1000;
 
 const randomId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+const chatKey = (room: ChatRoom) => `chat:${room.sessionId}:${room.hostUid}:`;
 
 export function randomCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH));
@@ -83,6 +97,7 @@ export class LocalBackend extends Backend {
       code,
       timer: { enabled: true, seconds: 60 },
       status: 'lobby',
+      chat: true,
       createdAt: Date.now(),
       startedAt: null,
       endedAt: null,
@@ -179,6 +194,66 @@ export class LocalBackend extends Backend {
     return this.watch(key, () => cb(this.read<Player>(key)));
   }
 
+  // ── Chat ─────────────────────────────────────────────────
+  // The same limits the database rules set for the real chat, so the demo behaves like it.
+  watchChat(room: ChatRoom, feed: ChatFeed) {
+    const base = chatKey(room);
+    feed.connected(true);
+    return this.watch(base, () => {
+      feed.open(this.read<{ open: boolean }>(base + 'room')?.open ?? null);
+      feed.muted(this.keys(base + 'muted:').map((k) => k.slice(base.length + 'muted:'.length)));
+      feed.messages(
+        this.keys(base + 'm:')
+          .sort()
+          .slice(-CHAT_HISTORY)
+          .map((k) => this.read<ChatMessage>(k))
+          .filter((m): m is ChatMessage => !!m),
+      );
+    });
+  }
+
+  async openChat(room: ChatRoom, open: boolean) {
+    this.requireChatHost(room);
+    const key = chatKey(room) + 'room';
+    this.write(key, { at: this.read<{ at: number }>(key)?.at ?? Date.now(), open });
+  }
+
+  async sendChat(room: ChatRoom, name: string, text: string) {
+    const base = chatKey(room);
+    const now = Date.now();
+    const last = this.read<number>(`${base}last:${this.uid}`);
+    const refused =
+      this.read<{ open: boolean }>(base + 'room')?.open !== true ||
+      this.read(`${base}muted:${this.uid}`) !== null ||
+      (last !== null && now - last < CHAT_GAP_MS) ||
+      !text ||
+      text.length > CHAT_TEXT_MAX ||
+      !name ||
+      name.length > NAME_MAX;
+    if (refused) throw new Error('the chat refused the message');
+    // ids sort by time, like the real database's
+    const id = now.toString(36).padStart(9, '0') + randomId().slice(0, 6);
+    this.write(`${base}last:${this.uid}`, now);
+    this.write(`${base}m:${id}`, { id, uid: this.uid, name, text, at: now });
+  }
+
+  async deleteChatMessage(room: ChatRoom, id: string) {
+    this.requireChatHost(room);
+    this.remove(`${chatKey(room)}m:${id}`);
+  }
+
+  async muteInChat(room: ChatRoom, uid: string, muted: boolean, drop: string[] = []) {
+    this.requireChatHost(room);
+    const base = chatKey(room);
+    for (const id of drop) this.remove(`${base}m:${id}`);
+    if (muted) this.write(`${base}muted:${uid}`, true);
+    else this.remove(`${base}muted:${uid}`);
+  }
+
+  private requireChatHost(room: ChatRoom) {
+    if (room.hostUid !== this.uid) throw new Error('only the host manages the chat');
+  }
+
   // ── Storage plumbing ─────────────────────────────────────
   private get uid() {
     return this.user()!.uid;
@@ -239,6 +314,7 @@ export class LocalBackend extends Backend {
       this.remove(`code:${s.code}`);
       this.removePrefix(`player:${s.id}:`);
       this.removePrefix(`media:${s.id}:`);
+      this.removePrefix(`chat:${s.id}:`);
     }
     for (const k of this.keys('pack:')) {
       const pack = this.read<{ createdAt: number }>(k);

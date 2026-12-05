@@ -25,3 +25,5 @@ jobs:
         run: npm run build
       - name: Full game in a browser (demo mode)
         run: node e2e/game.cjs
+      - name: Chat in a browser (demo mode)
+        run: node e2e/chat.cjs

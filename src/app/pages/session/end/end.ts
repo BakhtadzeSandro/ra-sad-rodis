@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { SessionStore } from '../../../core/session-store';
 import { I18n } from '../../../i18n/i18n';
 import { DemoBadge } from '../../../ui/demo-badge/demo-badge';
+import { Dock } from '../../../ui/dock/dock';
 import { Icon } from '../../../ui/icon/icon';
 import { LangSwitch } from '../../../ui/lang-switch/lang-switch';
 import { Wordmark } from '../../../ui/wordmark/wordmark';
@@ -12,7 +13,7 @@ import { HostBar } from '../host-bar/host-bar';
 @Component({
   selector: 'app-end',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DemoBadge, HostBar, Icon, LangSwitch, RouterLink, Wordmark],
+  imports: [DemoBadge, Dock, HostBar, Icon, LangSwitch, RouterLink, Wordmark],
   styleUrl: './end.css',
   templateUrl: './end.html',
 })

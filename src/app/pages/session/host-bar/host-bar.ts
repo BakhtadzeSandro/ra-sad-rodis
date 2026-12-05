@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { ChatStore } from '../../../core/chat-store';
 import { hasMoreParts } from '../../../core/models';
 import { SessionStore } from '../../../core/session-store';
 import { I18n } from '../../../i18n/i18n';
@@ -36,6 +37,7 @@ export class HostBar {
   private readonly router = inject(Router);
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(SessionStore);
+  protected readonly chat = inject(ChatStore);
   protected readonly t = inject(I18n).t;
 
   /** Seconds left on the timer, for the hint. */
@@ -52,6 +54,8 @@ export class HostBar {
   protected readonly ended = computed(() => this.session().status === 'ended');
   protected readonly phase = computed(() => this.current().phase);
   protected readonly timerOn = computed(() => this.session().timer.enabled);
+  protected readonly chatOn = computed(() => !!this.session().chat);
+  protected readonly chatLock = computed(() => !!this.session().chatLock);
   /** Duplet / triplet with parts the players have not seen yet. */
   protected readonly moreParts = computed(() => hasMoreParts(this.current()));
   private readonly blitz = computed(() => !!this.current().question.partCount);
@@ -103,9 +107,9 @@ export class HostBar {
     if (e.key === 'Escape') return this.closeMenu();
     if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'ArrowRight') return;
-    // a focused button, link or field keeps its own keys
+    // a focused button, link or field keeps its own keys — and so does the whole chat panel
     const target = e.target instanceof Element ? e.target : null;
-    if (target?.closest('button, a, input, textarea, select, [contenteditable]')) return;
+    if (target?.closest('button, a, input, textarea, select, [contenteditable], app-chat')) return;
     const action = this.forward();
     if (!action || this.menu() || this.store.busy()) return;
     e.preventDefault();
@@ -127,6 +131,16 @@ export class HostBar {
   private closeMenu() {
     this.menu.set(false);
     this.confirmEnd.set(false);
+  }
+
+  protected toggleChat() {
+    this.closeMenu();
+    void this.attempt(() => this.chat.setEnabled(!this.chatOn()));
+  }
+
+  protected toggleChatLock() {
+    this.closeMenu();
+    void this.attempt(() => this.chat.setLock(!this.chatLock()));
   }
 
   protected jump(event: Event, value: string) {

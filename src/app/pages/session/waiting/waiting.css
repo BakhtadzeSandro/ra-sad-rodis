@@ -6,14 +6,17 @@
 header {
   padding: 10px 10px 10px 20px;
   display: flex;
+  /* with the demo badge a narrow phone has no room for one row */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
 }
 .mark {
   font-size: 18px;
 }
 .right {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -107,7 +110,7 @@ h1 {
 .people-in {
   max-width: 520px;
   margin: 0 auto;
-  padding: 18px 20px 28px;
+  padding: 18px 20px calc(28px + var(--chat-pad, 0px));
   display: flex;
   flex-direction: column;
   gap: 14px;

@@ -1,0 +1,58 @@
+{
+  "rules": {
+    "chats": {
+      "$host": {
+        ".read": "auth != null && auth.uid == $host",
+        ".indexOn": ["at"],
+        "$session": {
+          ".write": "auth != null && auth.uid == $host",
+          ".validate": "newData.hasChildren(['at', 'open'])",
+          "at": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() == data.val() : newData.val() == now)"
+          },
+          "open": {
+            ".read": "auth != null",
+            ".validate": "newData.isBoolean()"
+          },
+          "muted": {
+            ".read": "auth != null",
+            "$uid": {
+              ".validate": "newData.val() == true"
+            }
+          },
+          "last": {
+            "$uid": {
+              ".write": "auth != null && auth.uid == $uid && newData.exists()",
+              ".validate": "newData.val() == now && (!data.exists() || data.val() <= now - 2000)"
+            }
+          },
+          "messages": {
+            ".read": "auth != null && query.limitToLast <= 200",
+            "$message": {
+              ".write": "auth != null && !data.exists() && newData.exists()",
+              ".validate": "newData.hasChildren(['uid', 'name', 'text', 'at']) && newData.child('uid').val() == auth.uid && root.child('chats').child($host).child($session).child('open').val() == true && !root.child('chats').child($host).child($session).child('muted').child(auth.uid).exists() && newData.parent().parent().child('last').child(auth.uid).val() == now",
+              "uid": {
+                ".validate": "newData.isString()"
+              },
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+              },
+              "text": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+              },
+              "at": {
+                ".validate": "newData.val() == now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

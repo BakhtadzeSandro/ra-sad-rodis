@@ -9,6 +9,7 @@ import {
   input,
   untracked,
 } from '@angular/core';
+import { ChatStore } from '../../core/chat-store';
 import { Clock } from '../../core/clock';
 import { hostKeyFromHash } from '../../core/host-key';
 import { SessionStore } from '../../core/session-store';
@@ -19,6 +20,7 @@ import { StatusBanner } from '../../ui/status-banner/status-banner';
 import { Notice } from '../../ui/notice/notice';
 import { Splash } from '../../ui/splash/splash';
 import { JoinPage } from '../join/join-page';
+import { Chat } from './chat/chat';
 import { Game } from './game/game';
 import { End } from './end/end';
 import { Lobby } from './lobby/lobby';
@@ -30,14 +32,23 @@ type View = 'loading' | 'notFound' | 'ended' | 'end' | 'join' | 'lobby' | 'waiti
 @Component({
   selector: 'app-session-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StatusBanner, End, Game, JoinPage, Lobby, Notice, Splash, Waiting],
-  providers: [Clock, SessionStore],
+  imports: [StatusBanner, Chat, End, Game, JoinPage, Lobby, Notice, Splash, Waiting],
+  providers: [Clock, SessionStore, ChatStore],
+  host: {
+    '[class.chat-on]': 'chat.available()',
+    '[class.chat-open]': 'chat.available() && chat.open()',
+  },
   styleUrl: './session-page.css',
   templateUrl: './session-page.html',
 })
 export class SessionPage {
   protected readonly store = inject(SessionStore);
+  protected readonly chat = inject(ChatStore);
   protected readonly t = inject(I18n).t;
+  /** The chat is over the whole screen: what is behind it can be neither clicked nor tabbed to. */
+  protected readonly covered = computed(
+    () => this.chat.available() && this.chat.open() && !this.chat.wide(),
+  );
 
   /** Route parameter. */
   readonly code = input.required<string>();

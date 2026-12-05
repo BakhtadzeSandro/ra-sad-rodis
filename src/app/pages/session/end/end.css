@@ -56,7 +56,7 @@ main {
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 64px var(--pad);
+  padding: 64px var(--pad) calc(64px + var(--chat-pad, 0px));
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -68,7 +68,7 @@ main {
   gap: 18px;
 }
 h1 {
-  font-size: clamp(56px, 9.4vw, 160px);
+  font-size: clamp(56px, calc(var(--stage, 100vw) * 0.094), 160px);
   line-height: 0.9;
   /* room for Georgian descenders, which hang below the tight line box */
   padding-bottom: 0.16em;
@@ -155,7 +155,7 @@ dd {
     display: none;
   }
   main {
-    padding: 36px var(--pad);
+    padding: 36px var(--pad) calc(36px + var(--chat-pad, 0px));
     gap: 32px;
   }
   .thanks {

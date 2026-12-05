@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Backend } from '../../../core/backend';
+import { ChatStore } from '../../../core/chat-store';
 import { DEMO_QUERY } from '../../../core/demo';
 import { savedHostKey } from '../../../core/host-key';
 import { TimerSeconds } from '../../../core/models';
@@ -30,6 +31,7 @@ const FRESH_MS = 8000;
 })
 export class Lobby {
   protected readonly store = inject(SessionStore);
+  protected readonly chat = inject(ChatStore);
   protected readonly t = inject(I18n).t;
 
   protected readonly session = computed(() => this.store.session()!);
@@ -136,6 +138,14 @@ export class Lobby {
   protected toggleTimer() {
     const timer = this.session().timer;
     void this.store.setTimer({ ...timer, enabled: !timer.enabled });
+  }
+
+  protected toggleChat() {
+    void this.chat.setEnabled(!this.session().chat).catch((err) => console.error(err));
+  }
+
+  protected toggleChatLock() {
+    void this.chat.setLock(!this.session().chatLock).catch((err) => console.error(err));
   }
 
   protected setSeconds(seconds: TimerSeconds) {

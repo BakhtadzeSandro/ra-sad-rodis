@@ -1,7 +1,7 @@
 .page {
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 40px var(--pad) 80px;
+  padding: 40px var(--pad) calc(80px + var(--chat-pad, 0px));
   display: flex;
   flex-direction: column;
   gap: 32px;
@@ -135,6 +135,10 @@ h2 {
   justify-content: space-between;
   align-items: flex-start;
   gap: 20px;
+}
+/* a setting that belongs to the one above it */
+.timer-row.sub {
+  margin-top: 20px;
 }
 .timer-text {
   display: flex;
@@ -380,7 +384,7 @@ h2 {
 
 @media (max-width: 720px) {
   .page {
-    padding: 24px var(--pad) 56px;
+    padding: 24px var(--pad) calc(56px + var(--chat-pad, 0px));
     gap: 24px;
   }
   .panel {

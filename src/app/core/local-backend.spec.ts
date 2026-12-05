@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { hostKeyFromHash, newHostKey } from './host-key';
 import { cleanCode } from '../ui/code-input/code-input';
 import { LocalBackend } from './local-backend';
-import { CODE_ALPHABET, Player, Session } from './models';
+import { CODE_ALPHABET, ChatRoom, Player, Session } from './models';
 
 const flush = () => new Promise((r) => setTimeout(r));
 
@@ -149,5 +149,132 @@ describe('host link', () => {
     expect(hostKeyFromHash('#host=' + key)).toBe(key);
     expect(hostKeyFromHash('#host=abc')).toBeNull();
     expect(hostKeyFromHash('')).toBeNull();
+  });
+});
+
+describe('LocalBackend chat', () => {
+  const input = { packId: 'p', title: 'T', total: 3, handoutCount: 1 };
+  /** Another tab of the same browser: a second person. */
+  const tab = () => {
+    sessionStorage.clear();
+    return TestBed.runInInjectionContext(() => new LocalBackend());
+  };
+  const follow = (backend: LocalBackend, room: ChatRoom) => {
+    const seen = {
+      connected: false,
+      open: null as boolean | null,
+      texts: [] as string[],
+      muted: [] as string[],
+    };
+    const stop = backend.watchChat(room, {
+      connected: (yes) => (seen.connected = yes),
+      open: (open) => (seen.open = open),
+      messages: (list) => (seen.texts = list.map((m) => m.text)),
+      muted: (uids) => (seen.muted = uids),
+    });
+    return { seen, stop };
+  };
+  let host: LocalBackend;
+  let guest: LocalBackend;
+  let room: ChatRoom;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    host = tab();
+    guest = tab();
+    const session = await host.createSession(input);
+    room = { hostUid: session.hostUid, sessionId: session.id };
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('new sessions have the chat switched on', async () => {
+    expect((await host.createSession(input)).chat).toBe(true);
+  });
+
+  it('takes no messages until the host has opened the room', async () => {
+    await expect(guest.sendChat(room, 'ნინო', 'გამარჯობა')).rejects.toThrow();
+    await host.openChat(room, true);
+    await guest.sendChat(room, 'ნინო', 'გამარჯობა');
+    const { seen } = follow(host, room);
+    await flush();
+    expect(seen).toMatchObject({ connected: true, open: true, texts: ['გამარჯობა'] });
+  });
+
+  it('only the host opens, shuts and moderates the room', async () => {
+    await expect(guest.openChat(room, true)).rejects.toThrow();
+    await host.openChat(room, true);
+    await guest.sendChat(room, 'ნინო', 'one');
+    const { seen } = follow(host, room);
+    await flush();
+    expect(seen.texts).toEqual(['one']);
+    const id = Object.keys(localStorage)
+      .find((k) => k.includes(':m:'))!
+      .split(':m:')[1];
+    await expect(guest.deleteChatMessage(room, id)).rejects.toThrow();
+    await expect(guest.muteInChat(room, room.hostUid, true)).rejects.toThrow();
+    await host.deleteChatMessage(room, id);
+    expect(seen.texts).toEqual([]);
+  });
+
+  it('refuses messages while the host keeps the room shut', async () => {
+    await host.openChat(room, true);
+    await host.openChat(room, false);
+    await expect(guest.sendChat(room, 'ნინო', 'the answer is…')).rejects.toThrow();
+    await expect(host.sendChat(room, 'წამყვანი', 'even from the host')).rejects.toThrow();
+  });
+
+  it('slows a flood down: one message per person every two seconds', async () => {
+    await host.openChat(room, true);
+    await guest.sendChat(room, 'ნინო', 'one');
+    await expect(guest.sendChat(room, 'ნინო', 'two')).rejects.toThrow();
+    vi.advanceTimersByTime(1);
+    await host.sendChat(room, 'წამყვანი', 'someone else may write meanwhile');
+    vi.advanceTimersByTime(1999);
+    await guest.sendChat(room, 'ნინო', 'two');
+    const { seen } = follow(host, room);
+    await flush();
+    expect(seen.texts).toEqual(['one', 'someone else may write meanwhile', 'two']);
+  });
+
+  it('refuses empty and over-long messages', async () => {
+    await host.openChat(room, true);
+    await expect(guest.sendChat(room, 'ნინო', '')).rejects.toThrow();
+    await expect(guest.sendChat(room, 'ნინო', 'x'.repeat(201))).rejects.toThrow();
+    await expect(guest.sendChat(room, 'x'.repeat(25), 'hi')).rejects.toThrow();
+    await guest.sendChat(room, 'ნინო', 'x'.repeat(200));
+  });
+
+  it('silencing removes what someone wrote and stops them writing', async () => {
+    await host.openChat(room, true);
+    await guest.sendChat(room, 'ნინო', 'spam');
+    const { seen } = follow(host, room);
+    await flush();
+    const id = Object.keys(localStorage)
+      .find((k) => k.includes(':m:'))!
+      .split(':m:')[1];
+    const uid = guest.user()!.uid;
+    await host.muteInChat(room, uid, true, [id]);
+    expect(seen).toMatchObject({ texts: [], muted: [uid] });
+    vi.advanceTimersByTime(5000);
+    await expect(guest.sendChat(room, 'ნინო', 'more spam')).rejects.toThrow();
+    await host.muteInChat(room, uid, false);
+    expect(seen.muted).toEqual([]);
+    await guest.sendChat(room, 'ნინო', 'sorry');
+    const after = follow(host, room);
+    await flush();
+    expect(after.seen.texts).toEqual(['sorry']);
+  });
+
+  it('a device that takes the game over starts a room of its own', async () => {
+    await host.openChat(room, true);
+    await guest.sendChat(room, 'ნინო', 'before');
+    const next = { hostUid: guest.user()!.uid, sessionId: room.sessionId };
+    const { seen } = follow(guest, next);
+    await flush();
+    expect(seen).toMatchObject({ open: null, texts: [] });
+    await guest.openChat(next, true);
+    expect(seen.open).toBe(true);
+    await expect(host.openChat(next, false)).rejects.toThrow();
   });
 });

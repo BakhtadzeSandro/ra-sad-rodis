@@ -1,5 +1,5 @@
 import { Signal } from '@angular/core';
-import { Player, Session, User } from './models';
+import { ChatFeed, ChatRoom, Player, Session, User } from './models';
 import { ParsedAnswer, ParsedPack, ParsedQuestion } from './parse-pack';
 
 export type Unsubscribe = () => void;
@@ -71,4 +71,15 @@ export abstract class Backend {
   abstract watchPlayers(sessionId: string, cb: (players: Player[]) => void): Unsubscribe;
   /** One player's record — far cheaper than the whole list when that is all a screen needs. */
   abstract watchPlayer(sessionId: string, uid: string, cb: (p: Player | null) => void): Unsubscribe;
+
+  // Chat — one room per session, kept by its host; text only, and nobody but the host removes it
+  abstract watchChat(room: ChatRoom, feed: ChatFeed): Unsubscribe;
+  /** Host only: makes the room if there is none yet, and lets messages in or keeps them out. */
+  abstract openChat(room: ChatRoom, open: boolean): Promise<void>;
+  /** Refused while the room is closed, for someone silenced, and for a second message too soon. */
+  abstract sendChat(room: ChatRoom, name: string, text: string): Promise<void>;
+  /** Host only. */
+  abstract deleteChatMessage(room: ChatRoom, id: string): Promise<void>;
+  /** Host only: stops someone writing and removes `drop`, their messages — or lets them write again. */
+  abstract muteInChat(room: ChatRoom, uid: string, muted: boolean, drop?: string[]): Promise<void>;
 }

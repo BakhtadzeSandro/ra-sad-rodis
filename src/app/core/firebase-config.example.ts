@@ -10,6 +10,8 @@ export const firebaseConfig = {
   apiKey: 'your-api-key',
   authDomain: 'your-project-id.firebaseapp.com',
   projectId: 'your-project-id',
+  // the chat's database (Firebase console → Realtime Database shows its address)
+  databaseURL: 'https://your-project-id-default-rtdb.europe-west1.firebasedatabase.app',
   storageBucket: 'your-project-id.firebasestorage.app',
   messagingSenderId: '000000000000',
   appId: '1:000000000000:web:0000000000000000000000',

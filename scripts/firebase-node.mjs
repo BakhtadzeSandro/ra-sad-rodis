@@ -16,6 +16,7 @@ export const config = {
   apiKey: field('apiKey'),
   authDomain: field('authDomain'),
   projectId: field('projectId'),
+  databaseURL: field('databaseURL'),
   appId: field('appId'),
 };
 

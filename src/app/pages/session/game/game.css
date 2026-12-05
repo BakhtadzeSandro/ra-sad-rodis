@@ -95,7 +95,7 @@ main {
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 44px var(--pad) 56px;
+  padding: 44px var(--pad) calc(56px + var(--chat-pad, 0px));
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(380px, 32%, 520px);
   gap: 40px 64px;
@@ -314,7 +314,8 @@ aside {
     font-size: 13px;
   }
   .right {
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 0 10px;
   }
   .count {
     font-size: 13px;
@@ -324,7 +325,7 @@ aside {
     font-size: 14px;
   }
   main {
-    padding: 22px var(--pad) 32px;
+    padding: 22px var(--pad) calc(32px + var(--chat-pad, 0px));
     gap: 20px;
   }
   .question {

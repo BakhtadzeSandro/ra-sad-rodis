@@ -179,16 +179,21 @@ kbd {
 }
 .jump label {
   flex: 1;
+  min-width: 0;
   font-size: 15px;
   font-weight: 600;
 }
+/* on the narrowest phones the number box gives way, so that the button stays in the menu */
 .jump .input {
+  flex: 0 1 92px;
   width: 92px;
+  min-width: 56px;
   height: 40px;
   padding: 0 10px;
   text-align: center;
 }
 .jump .go {
+  flex: none;
   min-height: 40px;
   border: 1px solid var(--line-3);
 }

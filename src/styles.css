@@ -415,6 +415,11 @@ h3 {
   }
 }
 
+/* The chat is open over the whole screen (see pages/session/chat) */
+html.chat-covers {
+  overflow: hidden;
+}
+
 /* ── Very narrow phones ───────────────────────────────── */
 @media (max-width: 400px) {
   .segmented {

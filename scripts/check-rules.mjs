@@ -1,10 +1,10 @@
 // Tries the security rules against the real Firebase project: what must be refused is refused,
 // what the app needs is allowed. Uses three throw-away anonymous accounts and made-up data,
 // and deletes what it created.
-// usage: npm run check:rules      (after: npx firebase-tools deploy --only firestore:rules)
+// usage: npm run check:rules      (after: npx firebase-tools deploy --only firestore:rules,database)
 import { createHash, randomBytes } from 'node:crypto';
 import { appCheckNote, config, withAppCheck } from './firebase-node.mjs';
-import { deleteApp, initializeApp } from 'firebase/app';
+import { deleteApp, initializeApp, setLogLevel as quiet } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import {
   Timestamp,
@@ -22,9 +22,26 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
+import {
+  child,
+  endAt,
+  get,
+  getDatabase,
+  goOffline,
+  limitToLast,
+  orderByChild,
+  push,
+  query as chatQuery,
+  ref,
+  remove,
+  serverTimestamp as chatNow,
+  set,
+  update,
+} from 'firebase/database';
 
 // every refusal below would otherwise be logged by the library as an error
 setLogLevel('silent');
+quiet('silent');
 
 let failed = 0;
 const report = (name, pass, detail = '') => {
@@ -36,11 +53,9 @@ const denied = async (name, work) => {
     await work();
     report(name, false, 'was allowed');
   } catch (err) {
-    report(
-      name,
-      err.code === 'permission-denied',
-      err.code === 'permission-denied' ? '' : err.code,
-    );
+    // the two databases word it differently
+    const refused = /permission.denied/i.test(`${err.code} ${err.message}`);
+    report(name, refused, refused ? '' : (err.code ?? err.message));
   }
 };
 const allowed = async (name, work) => {
@@ -55,7 +70,12 @@ const allowed = async (name, work) => {
 const person = async (name) => {
   const app = withAppCheck(initializeApp(config, name));
   const { user } = await signInAnonymously(getAuth(app));
-  return { app, uid: user.uid, db: getFirestore(app) };
+  return {
+    app,
+    uid: user.uid,
+    db: getFirestore(app),
+    chat: config.databaseURL && getDatabase(app),
+  };
 };
 console.log(appCheckNote);
 const host = await person('host');
@@ -208,6 +228,111 @@ const second = doc(collection(rescue.db, 'sessions'));
 await allowed('the new host can start another session with the pack', () =>
   setDoc(second, { ...base, hostUid: rescue.uid, code: newCode() }),
 );
+
+// ── the chat (Realtime Database, database.rules.json) ──
+if (!config.databaseURL) console.log('SKIP the chat — no databaseURL in the Firebase config');
+else {
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 2200));
+  const roomOf = (who, id = session.id) => ref(who.chat, `chats/${host.uid}/${id}`);
+  const room = roomOf(host);
+  /** A message the way the app sends it: together with the writer's "last message" time. */
+  const say = (who, message = {}, base = roomOf(who)) =>
+    update(base, {
+      [`messages/${push(child(base, 'messages')).key}`]: {
+        uid: who.uid,
+        name: 'x',
+        text: 'hello',
+        at: chatNow(),
+        ...message,
+      },
+      [`last/${who.uid}`]: chatNow(),
+    });
+
+  await denied("nobody makes a room under someone else's id", () =>
+    set(roomOf(other, 'not-mine'), { at: chatNow(), open: true }),
+  );
+  await denied('nobody writes into a room that does not exist', () => say(other));
+  await denied('a room cannot be made with a false date', () =>
+    set(roomOf(host, 'backdated'), { at: 0, open: true }),
+  );
+  await allowed('the host makes the room', () => set(room, { at: chatNow(), open: true }));
+  await denied('a room takes nothing but chat data', () => update(room, { junk: 'x' }));
+  await denied('the date of a room cannot be changed later', () => set(child(room, 'at'), 1));
+
+  await allowed('a player sends a message', () => say(other));
+  const first = Object.keys(
+    (await get(chatQuery(child(room, 'messages'), limitToLast(5)))).val(),
+  )[0];
+  await denied('not a second one straight away', () => say(other));
+  await pause();
+  await denied('a message must come with its "last message" time', () =>
+    set(push(child(roomOf(other), 'messages')), {
+      uid: other.uid,
+      name: 'x',
+      text: 'no stamp',
+      at: chatNow(),
+    }),
+  );
+  await denied("nobody writes under someone else's id", () => say(other, { uid: host.uid }));
+  await denied('a message over 200 characters is refused', () =>
+    say(other, { text: 'x'.repeat(201) }),
+  );
+  await denied('an empty message is refused', () => say(other, { text: '' }));
+  await denied('a name over 24 characters is refused', () => say(other, { name: 'x'.repeat(25) }));
+  await denied('a message cannot carry extra data', () => say(other, { junk: 'y'.repeat(1000) }));
+  await denied('a message cannot carry a false time', () => say(other, { at: 0 }));
+  await allowed('two seconds later the next message goes through', () => say(other));
+  await denied('a message cannot be rewritten', () =>
+    set(child(roomOf(other), `messages/${first}/text`), 'changed'),
+  );
+  await denied('a player cannot delete a message', () =>
+    remove(child(roomOf(other), `messages/${first}`)),
+  );
+  await denied('a player cannot reset their own waiting time', () =>
+    remove(child(roomOf(other), `last/${other.uid}`)),
+  );
+  await denied('a player cannot shut the room', () => set(child(roomOf(other), 'open'), false));
+  await denied('a player cannot silence anyone', () =>
+    set(child(roomOf(other), `muted/${host.uid}`), true),
+  );
+  await allowed('anyone in the game reads the latest messages', () =>
+    get(chatQuery(child(roomOf(other), 'messages'), limitToLast(200))),
+  );
+  await denied('the whole history cannot be downloaded at once', () =>
+    get(child(roomOf(other), 'messages')),
+  );
+  await denied("nobody lists someone else's rooms", () =>
+    get(ref(other.chat, `chats/${host.uid}`)),
+  );
+
+  await allowed('the host shuts the room (a question is being played)', () =>
+    set(child(room, 'open'), false),
+  );
+  await pause();
+  await denied('a shut room takes no messages', () => say(other));
+  await denied('…not from the host either', () => say(host));
+  await allowed('the host opens it again', () => set(child(room, 'open'), true));
+  await allowed('the host writes too', () => say(host));
+  await allowed('the host silences someone and removes their messages', () =>
+    update(room, { [`muted/${other.uid}`]: true, [`messages/${first}`]: null }),
+  );
+  await denied('someone silenced cannot write', () => say(other));
+  await allowed('the host lets them write again', () => remove(child(room, `muted/${other.uid}`)));
+  await allowed('…and they can', () => say(other));
+  await allowed('the host finds their own old rooms', async () => {
+    const mine = chatQuery(
+      ref(host.chat, `chats/${host.uid}`),
+      orderByChild('at'),
+      endAt(Date.now() + 60_000),
+    );
+    if (!(await get(mine)).hasChild(session.id)) throw new Error('the room is not listed');
+  });
+  await denied('the device that took the game over does not own the old room', () =>
+    remove(roomOf(rescue)),
+  );
+  await allowed('the host deletes the room', () => remove(room));
+  for (const who of [host, other, rescue]) goOffline(who.chat);
+}
 
 // ── cleaning up, the way the app does it ──
 await allowed('the host removes players', async () => {
